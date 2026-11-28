@@ -9,68 +9,89 @@ public class PlayerStats : MonoBehaviour
     public float maxMp = 100f;
     public float currentMp;
 
-    [Header("마법 영창 (X키 - 누르는 동안 이동 불가)")]
-    public float castRequiredTime = 1.0f;   // 영창 완료까지 필요한 시간
-    public float magicMpCost = 20f;         // 마법 1회 발사 시 MP 소모량
-    public GameObject magicBulletPrefab;    // 발사할 마법 탄환 프리팹
-    public Transform firePoint;             // 마법이 나갈 지팡이 끝 위치
-    public float bulletSpeed = 18f;
-    public float currentCastTime = 0f;
-    public bool isCasting = false;          // 현재 영창 중인지 여부
-
-    [Header("보호막 (Ctrl 키 - 누르는 동안 이동 불가)")]
+    [Header("보호막 (Ctrl 키 - 전개 중 이동 불가)")]
     public GameObject shieldObject;
-    public float shieldMaxHp = 50f;         // 보호막 내구도
+    public float shieldMaxHp = 50f;
     public float currentShieldHp;
-    public float shieldMpCostPerSec = 15f;  // 초당 마나 소모량
-    public float shieldBreakCooldown = 3f;  // 보호막이 깨졌을 때 재사용 대기시간
-    public bool isShieldActive = false;
-    private bool isShieldBroken = false;    // 보호막 파손 여부
+    public float shieldMpCostPerSec = 15f;
+    public float shieldBreakCooldown = 3f;
 
     [Header("보호막 내구도 색상 (파랑 -> 노랑 -> 빨강)")]
-    public Color shieldFullColor = new Color(0.2f, 0.6f, 1f, 0.55f);   // 100%: 파란색
-    public Color shieldMidColor = new Color(1f, 0.9f, 0.2f, 0.55f);    // 50%: 노란색
-    public Color shieldLowColor = new Color(1f, 0.2f, 0.2f, 0.65f);   // 0% 직전: 빨간색
+    public Color shieldFullColor = new Color(0.2f, 0.6f, 1f, 0.55f);
+    public Color shieldMidColor = new Color(1f, 0.9f, 0.2f, 0.55f);
+    public Color shieldLowColor = new Color(1f, 0.2f, 0.2f, 0.65f);
 
-    [Header("피격 시 긴급 탈출 이속 증가")]
-    public float hitSpeedMultiplier = 1.4f; // 피격 시 40% 빨라짐
-    public float hitSpeedDuration = 1.5f;   // 지속 시간
-    public bool isHitSpeedBoosted = false;
+    [Header("구르기 (C 키 - 적 통과 무적 & 후딜 슬로우)")]
+    public float rollSpeed = 16f;
+    public float rollDuration = 0.25f;
+    public float rollCooldown = 1.2f;
+    public float slowDuration = 0.7f;
+    public float slowMultiplier = 0.5f;
 
-    private SpriteRenderer spriteRenderer;
-    private SpriteRenderer shieldSpriteRenderer; // 보호막 스프라이트 색상 변경용
+    [Header("피격 및 빨간색 실루엣 깜빡임 설정")]
+    public GameObject hitFlashOverlay;      // PlayerHitMat이 적용된 HitFlashOverlay 연결
+    public float hitSpeedMultiplier = 1.4f;
+    public float hitSpeedDuration = 1.5f;
+    public float invincibleDuration = 1.0f;
+    public float blinkInterval = 0.1f;
+
+    // 외부 스크립트 참조 상태
+    public bool isCasting { get; set; }
+    public bool isShieldActive { get; private set; }
+    public bool isRolling { get; private set; }
+    public bool isSlowed { get; private set; }
+    public bool isHitSpeedBoosted { get; private set; }
+
+    private bool isShieldBroken = false;
+    private bool canRoll = true;
+    private bool isInvincible = false;
+
+    private Rigidbody2D rb;
+    private SpriteRenderer shieldSpriteRenderer;
 
     void Awake()
     {
+        rb = GetComponent<Rigidbody2D>();
+
         currentHp = maxHp;
         currentMp = maxMp;
         currentShieldHp = shieldMaxHp;
-        spriteRenderer = GetComponent<SpriteRenderer>();
 
         if (shieldObject != null)
         {
             shieldSpriteRenderer = shieldObject.GetComponent<SpriteRenderer>();
             shieldObject.SetActive(false);
         }
+
+        if (hitFlashOverlay != null)
+        {
+            hitFlashOverlay.SetActive(false);
+        }
     }
 
     void Update()
     {
         HandleShield();
-        HandleCasting();
+        HandleRollInput();
     }
 
-    // 1. [수정됨] 왼쪽 Ctrl 키 보호막 처리
     void HandleShield()
     {
-        if (isCasting) return; // 영창 중에는 보호막 사용 불가
+        if (isCasting || isRolling || isShieldBroken)
+        {
+            ActivateShield(false);
+            return;
+        }
 
-        if (Input.GetKey(KeyCode.LeftControl) && currentMp > 0 && !isShieldBroken)
+        // Shift는 달리기 전용이므로 Ctrl 키만 보호막으로 사용
+        bool shieldKeyHeld = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+
+        if (shieldKeyHeld && currentMp > 0f)
         {
             ActivateShield(true);
             UseMp(shieldMpCostPerSec * Time.deltaTime);
 
-            if (currentMp <= 0)
+            if (currentMp <= 0f)
             {
                 ActivateShield(false);
             }
@@ -81,75 +102,16 @@ public class PlayerStats : MonoBehaviour
         }
     }
 
-    // 2. X키 마법 영창 및 마우스 조준 발사 처리
-    void HandleCasting()
-    {
-        if (isShieldActive) return; // 보호막 전개 중에는 영창 불가
-
-        if (Input.GetKey(KeyCode.X) && currentMp >= magicMpCost)
-        {
-            isCasting = true;
-            currentCastTime += Time.deltaTime;
-
-            float progress = Mathf.Clamp01(currentCastTime / castRequiredTime);
-            if (spriteRenderer != null)
-            {
-                spriteRenderer.color = Color.Lerp(Color.white, new Color(1f, 0.35f, 0.35f), progress);
-            }
-        }
-        else if (Input.GetKeyUp(KeyCode.X) && isCasting)
-        {
-            if (currentCastTime >= castRequiredTime && UseMp(magicMpCost))
-            {
-                FireMagicTowardsMouse();
-            }
-            else
-            {
-                Debug.Log("[영창 취소] 영창 시간이 부족합니다.");
-            }
-
-            isCasting = false;
-            currentCastTime = 0f;
-            if (spriteRenderer != null)
-                spriteRenderer.color = Color.white;
-        }
-    }
-
-    // 마우스 커서 방향을 계산해 마법 발사
-    void FireMagicTowardsMouse()
-    {
-        Vector3 spawnPos = firePoint != null ? firePoint.position : transform.position;
-        Vector3 mouseWorldPos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        mouseWorldPos.z = 0f;
-        Vector2 shootDir = (mouseWorldPos - spawnPos).normalized;
-
-        Debug.Log($"★ [마법 발사!] 조준 방향: {shootDir} / 남은 MP: {currentMp}");
-
-        if (magicBulletPrefab != null)
-        {
-            GameObject bullet = Instantiate(magicBulletPrefab, spawnPos, Quaternion.identity);
-            Rigidbody2D bulletRb = bullet.GetComponent<Rigidbody2D>();
-            if (bulletRb != null)
-            {
-                bulletRb.velocity = shootDir * bulletSpeed;
-            }
-        }
-    }
-
     void ActivateShield(bool active)
     {
         isShieldActive = active;
-        if (shieldObject != null)
+        if (shieldObject != null && shieldObject.activeSelf != active)
         {
             shieldObject.SetActive(active);
-            if (active)
-            {
-                UpdateShieldColor();
-            }
+            if (active) UpdateShieldColor();
         }
     }
 
-    // 내구도 비율에 따라 파랑 -> 노랑 -> 빨강으로 부드럽게 색상 변경
     void UpdateShieldColor()
     {
         if (shieldSpriteRenderer == null || shieldMaxHp <= 0f) return;
@@ -158,16 +120,56 @@ public class PlayerStats : MonoBehaviour
 
         if (ratio > 0.5f)
         {
-            // 내구도 100% -> 50% : 파랑에서 노랑으로 점점 변화
             float t = (ratio - 0.5f) * 2f;
             shieldSpriteRenderer.color = Color.Lerp(shieldMidColor, shieldFullColor, t);
         }
         else
         {
-            // 내구도 50% -> 0% : 노랑에서 빨강으로 점점 변화
             float t = ratio * 2f;
             shieldSpriteRenderer.color = Color.Lerp(shieldLowColor, shieldMidColor, t);
         }
+    }
+
+    void HandleRollInput()
+    {
+        if (Input.GetKeyDown(KeyCode.C) && canRoll && !isCasting && !isShieldActive)
+        {
+            StartCoroutine(RollRoutine());
+        }
+    }
+
+    private IEnumerator RollRoutine()
+    {
+        isRolling = true;
+        canRoll = false;
+
+        float inputX = Input.GetAxisRaw("Horizontal");
+        float rollDir = inputX != 0f ? Mathf.Sign(inputX) : Mathf.Sign(transform.localScale.x);
+
+        int playerLayer = LayerMask.NameToLayer("Player");
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
+        if (playerLayer != -1 && enemyLayer != -1)
+            Physics2D.IgnoreLayerCollision(playerLayer, enemyLayer, true);
+
+        float elapsed = 0f;
+        while (elapsed < rollDuration)
+        {
+            if (rb != null) rb.velocity = new Vector2(rollDir * rollSpeed, 0f);
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        if (playerLayer != -1 && enemyLayer != -1)
+            Physics2D.IgnoreLayerCollision(playerLayer, enemyLayer, false);
+
+        isRolling = false;
+
+        isSlowed = true;
+        yield return new WaitForSeconds(slowDuration);
+        isSlowed = false;
+
+        yield return new WaitForSeconds(Mathf.Max(0f, rollCooldown - slowDuration));
+        canRoll = true;
     }
 
     public bool UseMp(float amount)
@@ -188,27 +190,31 @@ public class PlayerStats : MonoBehaviour
 
     public void TakeDamage(float damage)
     {
+        if (isRolling || isInvincible) return;
+
         if (isShieldActive)
         {
             currentShieldHp -= damage;
-            UpdateShieldColor(); // 맞을 때마다 즉시 색상 갱신
+            UpdateShieldColor();
             Debug.Log($"[보호막 방어] 남은 보호막 내구도: {currentShieldHp}");
 
-            if (currentShieldHp <= 0)
+            if (currentShieldHp <= 0f)
             {
-                currentShieldHp = 0;
+                currentShieldHp = 0f;
                 StartCoroutine(BreakShieldRoutine());
             }
             return;
         }
 
         currentHp -= damage;
-        Debug.Log($"[플레이어 피격] 남은 HP: {currentHp}");
+        GetComponent<PlayerCombat>()?.CancelCast();
+        Debug.Log($"[플레이어 피격!] 남은 HP: {currentHp}");
 
-        if (currentHp <= 0)
+        if (currentHp <= 0f)
         {
+            currentHp = 0f;
             Debug.Log("플레이어 사망!");
-            Destroy(gameObject);
+            gameObject.SetActive(false);
         }
         else
         {
@@ -220,28 +226,48 @@ public class PlayerStats : MonoBehaviour
     {
         Debug.LogWarning("★ [경고] 보호막이 깨졌습니다! 3초간 보호막을 사용할 수 없습니다.");
         isShieldBroken = true;
-        ActivateShield(false); // 깨지면 즉시 오브젝트 비활성화(사라짐)
+        ActivateShield(false);
 
         yield return new WaitForSeconds(shieldBreakCooldown);
 
         currentShieldHp = shieldMaxHp;
         isShieldBroken = false;
-        UpdateShieldColor(); // 복구 시 다시 파란색으로 초기화
+        UpdateShieldColor();
         Debug.Log("★ [복구] 보호막 내구도가 회복되었습니다.");
     }
 
     private IEnumerator HitFlashAndSpeedRoutine()
     {
+        isInvincible = true;
         isHitSpeedBoosted = true;
 
-        if (spriteRenderer != null)
+        float elapsed = 0f;
+        bool isOverlayOn = false;
+
+        while (elapsed < invincibleDuration)
         {
-            spriteRenderer.color = Color.red;
-            yield return new WaitForSeconds(0.2f);
-            spriteRenderer.color = Color.white;
+            isOverlayOn = !isOverlayOn;
+            if (hitFlashOverlay != null)
+            {
+                hitFlashOverlay.SetActive(isOverlayOn);
+            }
+
+            yield return new WaitForSeconds(blinkInterval);
+            elapsed += blinkInterval;
         }
 
-        yield return new WaitForSeconds(Mathf.Max(0f, hitSpeedDuration - 0.2f));
+        if (hitFlashOverlay != null)
+        {
+            hitFlashOverlay.SetActive(false);
+        }
+        isInvincible = false;
+
+        float remainingBoost = Mathf.Max(0f, hitSpeedDuration - invincibleDuration);
+        if (remainingBoost > 0f)
+        {
+            yield return new WaitForSeconds(remainingBoost);
+        }
+
         isHitSpeedBoosted = false;
     }
 

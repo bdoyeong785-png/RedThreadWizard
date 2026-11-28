@@ -170,7 +170,7 @@ MonoBehaviour:
   moveSpeed: 2.5
   detectRange: 10
   hoverHeight: 1.5
-  enemyBulletPrefab: {fileID: 0}
+  enemyBulletPrefab: {fileID: 7152550443393135664, guid: ae15fc9601a700047ac430f06ec5b0b9, type: 3}
   firePoint: {fileID: 0}
   attackRange: 8
   fireCooldown: 2.5
