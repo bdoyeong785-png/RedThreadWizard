@@ -3,6 +3,9 @@ using UnityEngine;
 
 public class PlayerStats : MonoBehaviour
 {
+    [Header("UI 연결 (팀원 HUD_UI 연동)")]
+    [SerializeField] private HUD_UI hudUI;
+
     [Header("HP / MP 설정")]
     public float maxHp = 100f;
     public float currentHp;
@@ -29,7 +32,7 @@ public class PlayerStats : MonoBehaviour
     public float slowMultiplier = 0.5f;
 
     [Header("피격 및 빨간색 실루엣 깜빡임 설정")]
-    public GameObject hitFlashOverlay;      // PlayerHitMat이 적용된 HitFlashOverlay 연결
+    public GameObject hitFlashOverlay;
     public float hitSpeedMultiplier = 1.4f;
     public float hitSpeedDuration = 1.5f;
     public float invincibleDuration = 1.0f;
@@ -67,6 +70,15 @@ public class PlayerStats : MonoBehaviour
         {
             hitFlashOverlay.SetActive(false);
         }
+    }
+
+    void Start()
+    {
+        if (hudUI == null)
+        {
+            hudUI = FindObjectOfType<HUD_UI>();
+        }
+        UpdateHUD();
     }
 
     void Update()
@@ -177,6 +189,7 @@ public class PlayerStats : MonoBehaviour
         if (currentMp >= amount)
         {
             currentMp -= amount;
+            UpdateHUD();
             return true;
         }
         return false;
@@ -185,6 +198,7 @@ public class PlayerStats : MonoBehaviour
     public void RestoreMp(float amount)
     {
         currentMp = Mathf.Min(currentMp + amount, maxMp);
+        UpdateHUD();
         Debug.Log($"[마나 회복] 현재 MP: {currentMp} / {maxMp}");
     }
 
@@ -196,6 +210,7 @@ public class PlayerStats : MonoBehaviour
         {
             currentShieldHp -= damage;
             UpdateShieldColor();
+            UpdateHUD();
             Debug.Log($"[보호막 방어] 남은 보호막 내구도: {currentShieldHp}");
 
             if (currentShieldHp <= 0f)
@@ -207,12 +222,14 @@ public class PlayerStats : MonoBehaviour
         }
 
         currentHp -= damage;
+        UpdateHUD();
         GetComponent<PlayerCombat>()?.CancelCast();
         Debug.Log($"[플레이어 피격!] 남은 HP: {currentHp}");
 
         if (currentHp <= 0f)
         {
             currentHp = 0f;
+            UpdateHUD();
             Debug.Log("플레이어 사망!");
             gameObject.SetActive(false);
         }
@@ -233,6 +250,7 @@ public class PlayerStats : MonoBehaviour
         currentShieldHp = shieldMaxHp;
         isShieldBroken = false;
         UpdateShieldColor();
+        UpdateHUD();
         Debug.Log("★ [복구] 보호막 내구도가 회복되었습니다.");
     }
 
@@ -269,6 +287,16 @@ public class PlayerStats : MonoBehaviour
         }
 
         isHitSpeedBoosted = false;
+    }
+
+    private void UpdateHUD()
+    {
+        if (hudUI != null)
+        {
+            // 팀원의 HUD_UI.cs 메서드 이름에 맞춰 자동 호환되도록 SendMessage 사용
+            hudUI.SendMessage("UpdateUI", SendMessageOptions.DontRequireReceiver);
+            hudUI.SendMessage("RefreshUI", SendMessageOptions.DontRequireReceiver);
+        }
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
