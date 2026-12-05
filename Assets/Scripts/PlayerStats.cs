@@ -211,11 +211,23 @@ public class PlayerStats : MonoBehaviour
             currentShieldHp -= damage;
             UpdateShieldColor();
             UpdateHUD();
+
+            // 보호막 방어 시 가벼운 타격 흔들림
+            if (CameraFollow.Instance != null)
+            {
+                CameraFollow.Instance.Shake(0.1f, 0.1f);
+            }
+
             Debug.Log($"[보호막 방어] 남은 보호막 내구도: {currentShieldHp}");
 
             if (currentShieldHp <= 0f)
             {
                 currentShieldHp = 0f;
+                // 보호막 깨질 때는 조금 더 강한 흔들림
+                if (CameraFollow.Instance != null)
+                {
+                    CameraFollow.Instance.Shake(0.25f, 0.25f);
+                }
                 StartCoroutine(BreakShieldRoutine());
             }
             return;
@@ -224,6 +236,14 @@ public class PlayerStats : MonoBehaviour
         currentHp -= damage;
         UpdateHUD();
         GetComponent<PlayerCombat>()?.CancelCast();
+
+        // 맨몸 피격 시 강한 화면 흔들림 + 찰나의 히트스톱
+        if (CameraFollow.Instance != null)
+        {
+            CameraFollow.Instance.Shake(0.22f, 0.3f);
+        }
+        StartCoroutine(PlayerHitStopRoutine(0.04f));
+
         Debug.Log($"[플레이어 피격!] 남은 HP: {currentHp}");
 
         if (currentHp <= 0f)
@@ -236,6 +256,17 @@ public class PlayerStats : MonoBehaviour
         else
         {
             StartCoroutine(HitFlashAndSpeedRoutine());
+        }
+    }
+
+    private IEnumerator PlayerHitStopRoutine(float duration)
+    {
+        if (Time.timeScale > 0f)
+        {
+            Time.timeScale = 0.05f;
+            yield return new WaitForSecondsRealtime(duration);
+            // 일시정지(설정창 등) 상태가 아닐 때만 정상 속도로 복구
+            if (Time.timeScale > 0f) Time.timeScale = 1f;
         }
     }
 
