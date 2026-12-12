@@ -20,12 +20,19 @@ public class BossController : MonoBehaviour
     public Transform firePoint;            // 탄막 발사 위치 (비워두면 보스 몸에서 발사)
     public float bulletSpeed = 10f;
 
+    [Header("내려찍기 화면 흔들림 설정")]
+    public float slamShakeDuration = 0.35f; // 내려찍을 때 흔들리는 시간
+    public float slamShakeIntensity = 0.45f; // 내려찍을 때 흔들리는 강도
+
     [Header("클리어 시 열릴 벽")]
     public GameObject exitBlockerWall;
 
     private Transform player;
     private Rigidbody2D rb;
     private SpriteRenderer sr;
+    private Material originalMaterial;
+    private Material flashMaterial;
+    private CameraFollow cameraFollow;
     private bool isBattleStarted = false;
     private bool isActing = false;
 
@@ -34,11 +41,23 @@ public class BossController : MonoBehaviour
         currentHp = maxHp;
         rb = GetComponent<Rigidbody2D>();
         sr = GetComponent<SpriteRenderer>();
+
+        if (sr != null)
+        {
+            originalMaterial = sr.sharedMaterial;
+        }
+
+        Shader flashShader = Shader.Find("GUI/Text Shader");
+        if (flashShader != null)
+        {
+            flashMaterial = new Material(flashShader);
+        }
     }
 
     void Start()
     {
         FindPlayer();
+        cameraFollow = FindObjectOfType<CameraFollow>();
     }
 
     void FindPlayer()
@@ -50,7 +69,6 @@ public class BossController : MonoBehaviour
         }
         else
         {
-            // 혹시 Player 태그 설정을 깜빡했어도 PlayerCombat 스크립트로 자동 탐색!
             PlayerCombat combat = FindObjectOfType<PlayerCombat>();
             if (combat != null) player = combat.transform;
         }
@@ -64,7 +82,6 @@ public class BossController : MonoBehaviour
             return;
         }
 
-        // 트리거를 안 밟았더라도 플레이어가 detectRange 안으로 들어오면 자동으로 전투 시작!
         if (!isBattleStarted)
         {
             float dist = Vector2.Distance(transform.position, player.position);
@@ -167,7 +184,7 @@ public class BossController : MonoBehaviour
         isActing = false;
     }
 
-    // [패턴 3] 도약 후 내려찍기
+    // [패턴 3] 도약 후 내려찍기 + 바닥 충돌 시 묵직한 화면 흔들림
     private IEnumerator Pattern_JumpSlam()
     {
         isActing = true;
@@ -175,12 +192,58 @@ public class BossController : MonoBehaviour
 
         float dirX = Mathf.Sign(player.position.x - transform.position.x);
         if (rb != null) rb.velocity = new Vector2(dirX * 7f, 14f);
-        yield return new WaitForSeconds(0.8f);
+        yield return new WaitForSeconds(0.75f);
 
-        if (rb != null) rb.velocity = new Vector2(0f, -18f);
-        yield return new WaitForSeconds(0.4f);
+        if (rb != null) rb.velocity = new Vector2(0f, -22f);
 
+        float fallTimer = 0f;
+        while (fallTimer < 0.45f)
+        {
+            fallTimer += Time.deltaTime;
+            if (fallTimer > 0.1f && rb != null && Mathf.Abs(rb.velocity.y) < 0.1f)
+            {
+                break;
+            }
+            yield return null;
+        }
+
+        TriggerSlamShake();
+
+        yield return new WaitForSeconds(0.25f);
         isActing = false;
+    }
+
+    void TriggerSlamShake()
+    {
+        if (cameraFollow == null)
+        {
+            cameraFollow = FindObjectOfType<CameraFollow>();
+        }
+
+        if (cameraFollow != null)
+        {
+            cameraFollow.SendMessage("Shake", new Vector2(slamShakeDuration, slamShakeIntensity), SendMessageOptions.DontRequireReceiver);
+        }
+
+        StartCoroutine(FallbackCameraShake(slamShakeDuration, slamShakeIntensity));
+    }
+
+    private IEnumerator FallbackCameraShake(float duration, float intensity)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) yield break;
+
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            float damper = 1f - (elapsed / duration);
+            Vector3 offset = (Vector3)Random.insideUnitCircle * (intensity * damper);
+            cam.transform.position += offset;
+
+            elapsed += Time.deltaTime;
+            yield return null;
+            cam.transform.position -= offset;
+        }
     }
 
     void LookAtPlayer()
@@ -203,8 +266,10 @@ public class BossController : MonoBehaviour
     {
         if (sr != null)
         {
-            sr.color = Color.red;
+            if (flashMaterial != null) sr.material = flashMaterial;
+            sr.color = new Color(1f, 0.05f, 0.05f, 1f);
             yield return new WaitForSeconds(0.1f);
+            if (originalMaterial != null) sr.material = originalMaterial;
             sr.color = Color.white;
         }
     }
@@ -223,5 +288,10 @@ public class BossController : MonoBehaviour
             PlayerStats stats = collision.gameObject.GetComponent<PlayerStats>();
             if (stats != null) stats.TakeDamage(contactDamage);
         }
+    }
+
+    private void OnDestroy()
+    {
+        if (flashMaterial != null) Destroy(flashMaterial);
     }
 }
