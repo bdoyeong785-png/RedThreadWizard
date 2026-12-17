@@ -38,7 +38,6 @@ public class PlayerStats : MonoBehaviour
     public float invincibleDuration = 1.0f;
     public float blinkInterval = 0.1f;
 
-    // 외부 스크립트 참조 상태
     public bool isCasting { get; set; }
     public bool isShieldActive { get; private set; }
     public bool isRolling { get; private set; }
@@ -95,7 +94,6 @@ public class PlayerStats : MonoBehaviour
             return;
         }
 
-        // Shift는 달리기 전용이므로 Ctrl 키만 보호막으로 사용
         bool shieldKeyHeld = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
 
         if (shieldKeyHeld && currentMp > 0f)
@@ -212,7 +210,6 @@ public class PlayerStats : MonoBehaviour
             UpdateShieldColor();
             UpdateHUD();
 
-            // 보호막 방어 시 가벼운 타격 흔들림
             if (CameraFollow.Instance != null)
             {
                 CameraFollow.Instance.Shake(0.1f, 0.1f);
@@ -223,7 +220,6 @@ public class PlayerStats : MonoBehaviour
             if (currentShieldHp <= 0f)
             {
                 currentShieldHp = 0f;
-                // 보호막 깨질 때는 조금 더 강한 흔들림
                 if (CameraFollow.Instance != null)
                 {
                     CameraFollow.Instance.Shake(0.25f, 0.25f);
@@ -237,7 +233,6 @@ public class PlayerStats : MonoBehaviour
         UpdateHUD();
         GetComponent<PlayerCombat>()?.CancelCast();
 
-        // 맨몸 피격 시 강한 화면 흔들림 + 찰나의 히트스톱
         if (CameraFollow.Instance != null)
         {
             CameraFollow.Instance.Shake(0.22f, 0.3f);
@@ -251,6 +246,12 @@ public class PlayerStats : MonoBehaviour
             currentHp = 0f;
             UpdateHUD();
             Debug.Log("플레이어 사망!");
+
+            if (GameManager.instance != null)
+            {
+                GameManager.instance.TriggerGameOver();
+            }
+
             gameObject.SetActive(false);
         }
         else
@@ -265,7 +266,6 @@ public class PlayerStats : MonoBehaviour
         {
             Time.timeScale = 0.05f;
             yield return new WaitForSecondsRealtime(duration);
-            // 일시정지(설정창 등) 상태가 아닐 때만 정상 속도로 복구
             if (Time.timeScale > 0f) Time.timeScale = 1f;
         }
     }
@@ -324,7 +324,6 @@ public class PlayerStats : MonoBehaviour
     {
         if (hudUI != null)
         {
-            // 팀원의 HUD_UI.cs 메서드 이름에 맞춰 자동 호환되도록 SendMessage 사용
             hudUI.SendMessage("UpdateUI", SendMessageOptions.DontRequireReceiver);
             hudUI.SendMessage("RefreshUI", SendMessageOptions.DontRequireReceiver);
         }

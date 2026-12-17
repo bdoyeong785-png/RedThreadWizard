@@ -274,13 +274,6 @@ public class BossController : MonoBehaviour
         }
     }
 
-    void Die()
-    {
-        Debug.Log($"★ [{bossName}] 처치 완료!");
-        if (exitBlockerWall != null) exitBlockerWall.SetActive(false);
-        Destroy(gameObject);
-    }
-
     private void OnCollisionEnter2D(Collision2D collision)
     {
         if (collision.gameObject.CompareTag("Player"))
@@ -293,5 +286,19 @@ public class BossController : MonoBehaviour
     private void OnDestroy()
     {
         if (flashMaterial != null) Destroy(flashMaterial);
+    }
+
+    void Die()
+    {
+        Debug.Log($"★ [{bossName}] 처치 완료!");
+        if (exitBlockerWall != null) exitBlockerWall.SetActive(false);
+
+        // ★ 게임 클리어 호출!
+        if (GameManager.instance != null)
+        {
+            GameManager.instance.TriggerGameClear();
+        }
+
+        Destroy(gameObject);
     }
 }

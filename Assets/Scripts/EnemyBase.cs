@@ -3,6 +3,10 @@ using UnityEngine;
 
 public class EnemyBase : MonoBehaviour
 {
+    // ★ 전체 적 생성 수 제한 (게임 전체 공유 변수)
+    public static int totalSpawnedCount = 0;
+    public const int MAX_ENEMY_LIMIT = 20;
+
     [Header("몬스터 기본 스탯")]
     public int maxHP = 30;
     public int currentHP;
@@ -25,6 +29,15 @@ public class EnemyBase : MonoBehaviour
 
     protected virtual void Awake()
     {
+        // ★ 20마리 제한 체크: 이미 20마리가 다 생성되었으면 새로 생긴 적은 즉시 삭제!
+        if (totalSpawnedCount >= MAX_ENEMY_LIMIT)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        totalSpawnedCount++;
+        Debug.Log($"[적 생성] 현재까지 생성된 총 적 수: {totalSpawnedCount} / {MAX_ENEMY_LIMIT}");
+
         currentHP = maxHP;
 
         // 본체 및 자식 스프라이트 렌더러와 원래 머티리얼/색상 저장
@@ -53,6 +66,12 @@ public class EnemyBase : MonoBehaviour
         }
     }
 
+    // ★ 리플레이(게임 다시 시작)할 때 카운트를 0으로 초기화하는 함수
+    public static void ResetSpawnCount()
+    {
+        totalSpawnedCount = 0;
+    }
+
     public virtual void TakeDamage(int damage)
     {
         currentHP -= damage;
@@ -79,7 +98,6 @@ public class EnemyBase : MonoBehaviour
     {
         for (int c = 0; c < flashCount; c++)
         {
-            // 1. 머티리얼을 단색 플래시 셰이더로 교체해 쨍한 빨간색으로 덮어씌움
             for (int i = 0; i < spriteRenderers.Length; i++)
             {
                 if (spriteRenderers[i] != null)
@@ -92,7 +110,6 @@ public class EnemyBase : MonoBehaviour
 
             yield return new WaitForSeconds(flashDuration);
 
-            // 2. 원래 머티리얼과 원래 색상으로 복구
             for (int i = 0; i < spriteRenderers.Length; i++)
             {
                 if (spriteRenderers[i] != null)
