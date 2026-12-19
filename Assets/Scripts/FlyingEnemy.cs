@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class FlyingEnemy : EnemyBase
@@ -15,11 +16,14 @@ public class FlyingEnemy : EnemyBase
     private float nextFireTime = 0f;
     private float fixedY;
 
+    // ★ 현재 플레이어를 추적/공격 중인 공중형 몬스터들을 공유해서 관리
+    private static List<FlyingEnemy> activeAttackers = new List<FlyingEnemy>();
+    private const int maxActiveAttackers = 2; // 한 번에 최대 2마리만 활성화
+
     void Start()
     {
         fixedY = transform.position.y;
 
-        // 부모(EnemyBase)에서 플레이어를 못 찾았을 경우를 대비한 안전장치
         if (playerTransform == null)
         {
             PlayerStats player = FindObjectOfType<PlayerStats>();
@@ -34,16 +38,31 @@ public class FlyingEnemy : EnemyBase
     {
         if (playerTransform == null) return;
 
-        // 높이(Y) 차이 때문에 사거리가 안 닿는 문제를 막기 위해 수평 거리(X축) 기준으로 판정
+        // 죽어서 삭제된 항목이 리스트에 남아있지 않도록 정리
+        activeAttackers.RemoveAll(e => e == null);
+
         float horizontalDist = Mathf.Abs(playerTransform.position.x - transform.position.x);
 
         if (horizontalDist <= detectRange)
         {
-            // Y축(높이)은 fixedY로 고정하고, X축(좌우)만 플레이어를 따라 이동
+            // 아직 2마리가 안 찼으면 나를 활성 목록에 등록
+            if (!activeAttackers.Contains(this) && activeAttackers.Count < maxActiveAttackers)
+            {
+                activeAttackers.Add(this);
+            }
+        }
+        else
+        {
+            // 사거리 밖으로 멀어지면 목록에서 빠짐
+            activeAttackers.Remove(this);
+        }
+
+        // ★ 내 이름이 활성 목록(최대 2마리)에 있을 때만 이동 및 발사!
+        if (activeAttackers.Contains(this))
+        {
             Vector3 targetPos = new Vector3(playerTransform.position.x, fixedY, transform.position.z);
             transform.position = Vector3.MoveTowards(transform.position, targetPos, moveSpeed * Time.deltaTime);
 
-            // 플레이어 방향 바라보기 (좌우 반전)
             float dirX = playerTransform.position.x - transform.position.x;
             if (Mathf.Abs(dirX) > 0.05f)
             {
@@ -51,13 +70,18 @@ public class FlyingEnemy : EnemyBase
                 transform.localScale = new Vector3(Mathf.Abs(transform.localScale.x) * sign, transform.localScale.y, transform.localScale.z);
             }
 
-            // 수평 사거리 안이고 쿨타임이 찼으면 총알 발사
             if (horizontalDist <= attackRange && Time.time >= nextFireTime)
             {
                 ShootAtPlayer();
                 nextFireTime = Time.time + fireCooldown;
             }
         }
+    }
+
+    void OnDestroy()
+    {
+        // 죽을 때 목록에서 빼서 대기 중인 다른 공중형 몬스터가 올 수 있게 함
+        activeAttackers.Remove(this);
     }
 
     void ShootAtPlayer()

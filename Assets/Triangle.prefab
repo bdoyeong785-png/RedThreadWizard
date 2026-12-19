@@ -14,7 +14,6 @@ GameObject:
   - component: {fileID: 7748037987563252048}
   - component: {fileID: 3953314169011748474}
   - component: {fileID: 6256666863172431103}
-  - component: {fileID: -7379012865712033253}
   m_Layer: 10
   m_Name: Triangle
   m_TagString: Enemy
@@ -163,17 +162,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3f86702c8e77c0c488acae5e08476688, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHp: 50
-  currentHp: 0
-  attackDamage: 10
+  maxHP: 30
+  currentHP: 0
+  contactDamage: 10
+  hitFlashColor: {r: 1, g: 0.25, b: 0.25, a: 1}
+  flashDuration: 0.12
+  flashCount: 2
   manaOrbPrefab: {fileID: 719351775356137859, guid: a1bb835420139064bb43958d0a15ef33, type: 3}
   moveSpeed: 2.5
   detectRange: 10
-  hoverHeight: 1.5
   enemyBulletPrefab: {fileID: 7152550443393135664, guid: ae15fc9601a700047ac430f06ec5b0b9, type: 3}
   firePoint: {fileID: 0}
   attackRange: 8
-  fireCooldown: 2.5
+  fireCooldown: 5
 --- !u!58 &6256666863172431103
 CircleCollider2D:
   m_ObjectHideFlags: 0
@@ -209,26 +210,3 @@ CircleCollider2D:
   m_Offset: {x: 0, y: 0.21133333}
   serializedVersion: 2
   m_Radius: 0.5
---- !u!114 &-7379012865712033253
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7761630275925754592}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3f86702c8e77c0c488acae5e08476688, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  maxHp: 50
-  currentHp: 0
-  attackDamage: 10
-  manaOrbPrefab: {fileID: 0}
-  moveSpeed: 2.5
-  detectRange: 12
-  hoverHeight: 2.5
-  enemyBulletPrefab: {fileID: 7152550443393135664, guid: ae15fc9601a700047ac430f06ec5b0b9, type: 3}
-  firePoint: {fileID: 0}
-  attackRange: 8
-  fireCooldown: 2.5

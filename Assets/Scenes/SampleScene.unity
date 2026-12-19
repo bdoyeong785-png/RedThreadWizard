@@ -2830,7 +2830,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   monsterPrefabs:
-  - {fileID: 4351427860163931015, guid: 9093e27f4167a4b4683748241ae4cfa4, type: 3}
+  - {fileID: 2516388991233142417, guid: 9093e27f4167a4b4683748241ae4cfa4, type: 3}
   - {fileID: 7761630275925754592, guid: 5a2bd03ac98c08547ad436daeaa6dd8c, type: 3}
   - {fileID: 8869530687334814435, guid: 0284432ccc5f45349b979c2151934e79, type: 3}
   spawnInterval: 4
@@ -6803,7 +6803,7 @@ Transform:
   m_GameObject: {fileID: 866624099}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.9, y: -0.49, z: 0}
+  m_LocalPosition: {x: -17.68, y: -1.65, z: 0}
   m_LocalScale: {x: 0.3044, y: 0.12261232, z: 0.3044}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8633,7 +8633,7 @@ Transform:
   m_GameObject: {fileID: 988710378}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 34.01, y: -1.09, z: 0}
+  m_LocalPosition: {x: 33.923, y: -2.556, z: 0}
   m_LocalScale: {x: 0.3044, y: 0.12261232, z: 0.3044}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8916,7 +8916,7 @@ Transform:
   m_GameObject: {fileID: 998264411}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 25.71, y: 0.21, z: 0}
+  m_LocalPosition: {x: 25.897, y: -1.716, z: 0}
   m_LocalScale: {x: 0.3044, y: 0.12261232, z: 0.3044}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9247,7 +9247,7 @@ Transform:
   m_GameObject: {fileID: 1052941697}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.58, y: -1.71, z: 0}
+  m_LocalPosition: {x: -48.26, y: -1.87, z: 0}
   m_LocalScale: {x: 0.4041, y: 0.4041, z: 0.4041}
   m_ConstrainProportionsScale: 0
   m_Children: []
