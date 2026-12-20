@@ -3,22 +3,23 @@ using UnityEngine;
 
 public class EnemyBase : MonoBehaviour
 {
-    // ¡Ú ÀüÃ¼ Àû »ı¼º ¼ö Á¦ÇÑ (°ÔÀÓ ÀüÃ¼ °øÀ¯ º¯¼ö)
+    // â˜… ì „ì²´ ì  ìƒì„± ìˆ˜ ì œí•œ (ê²Œì„ ì „ì²´ ê³µìœ  ë³€ìˆ˜)
     public static int totalSpawnedCount = 0;
-    public const int MAX_ENEMY_LIMIT = 20;
+    public const int MAX_ENEMY_LIMIT = 60;
 
-    [Header("¸ó½ºÅÍ ±âº» ½ºÅÈ")]
-    public int maxHP = 30;
+    [Header("ëª¬ìŠ¤í„° ê¸°ë³¸ ìŠ¤íƒ¯")]
+    public int maxHP = 65;
     public int currentHP;
-    public int contactDamage = 10; // ÇÃ·¹ÀÌ¾î¿Í ºÎµúÇûÀ» ¶§ ÁÖ´Â Ãæ°İ µ¥¹ÌÁö
+    public int contactDamage = 10; // í”Œë ˆì´ì–´ì™€ ë¶€ë”ªí˜”ì„ ë•Œ ì£¼ëŠ” ì¶©ê²© ë°ë¯¸ì§€
 
-    [Header("ÇÇ°İ/Ãæµ¹ °­·ÄÇÑ »¡°£»ö ±ôºıÀÓ ¿¬Ãâ")]
-    public Color hitFlashColor = new Color(1f, 0.05f, 0.05f, 1f); // Â¸ÇÑ ¿ø»ö »¡°­
-    public float flashDuration = 0.1f; // ÇÑ ¹ø ¹øÂ½ÀÌ´Â ½Ã°£(ÃÊ)
-    public int flashCount = 2;         // ±ôºıÀÌ´Â È½¼ö
+    [Header("í”¼ê²©/ì¶©ëŒ ê°•ë ¬í•œ ë¹¨ê°„ìƒ‰ ê¹œë¹¡ì„ ì—°ì¶œ")]
+    public Color hitFlashColor = new Color(1f, 0.05f, 0.05f, 1f); // ì¨í•œ ì›ìƒ‰ ë¹¨ê°•
+    public float flashDuration = 0.1f; // í•œ ë²ˆ ë²ˆì©ì´ëŠ” ì‹œê°„(ì´ˆ)
+    public int flashCount = 2;         // ê¹œë¹¡ì´ëŠ” íšŸìˆ˜
 
-    [Header("Ã³Ä¡ ½Ã µå¶ø ¾ÆÀÌÅÛ (MP ±¸½½)")]
+    [Header("ì²˜ì¹˜ ì‹œ ë“œë ì•„ì´í…œ (50% í™•ë¥  ë“œë, ë§ˆë‚˜/ì²´ë ¥ 50:50)")]
     public GameObject manaOrbPrefab;
+    [Range(0f, 1f)] public float orbDropChance = 0.5f;
 
     protected Transform playerTransform;
     private SpriteRenderer[] spriteRenderers;
@@ -29,18 +30,27 @@ public class EnemyBase : MonoBehaviour
 
     protected virtual void Awake()
     {
-        // ¡Ú 20¸¶¸® Á¦ÇÑ Ã¼Å©: ÀÌ¹Ì 20¸¶¸®°¡ ´Ù »ı¼ºµÇ¾úÀ¸¸é »õ·Î »ı±ä ÀûÀº Áï½Ã »èÁ¦!
+        // â˜… 20ë§ˆë¦¬ ì œí•œ ì²´í¬: ì´ë¯¸ 20ë§ˆë¦¬ê°€ ë‹¤ ìƒì„±ë˜ì—ˆìœ¼ë©´ ìƒˆë¡œ ìƒê¸´ ì ì€ ì¦‰ì‹œ ì‚­ì œ!
         if (totalSpawnedCount >= MAX_ENEMY_LIMIT)
         {
             Destroy(gameObject);
             return;
         }
         totalSpawnedCount++;
-        Debug.Log($"[Àû »ı¼º] ÇöÀç±îÁö »ı¼ºµÈ ÃÑ Àû ¼ö: {totalSpawnedCount} / {MAX_ENEMY_LIMIT}");
+        Debug.Log($"[ì  ìƒì„±] í˜„ì¬ê¹Œì§€ ìƒì„±ëœ ì´ ì  ìˆ˜: {totalSpawnedCount} / {MAX_ENEMY_LIMIT}");
 
         currentHP = maxHP;
 
-        // º»Ã¼ ¹× ÀÚ½Ä ½ºÇÁ¶óÀÌÆ® ·»´õ·¯¿Í ¿ø·¡ ¸ÓÆ¼¸®¾ó/»ö»ó ÀúÀå
+        // ì¶©ëŒ ì‹œ ëª¬ìŠ¤í„°ê°€ ê¸°ìš¸ì–´ì§€ëŠ”(íšŒì „) í˜„ìƒ ë°©ì§€
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+        if (rb != null)
+        {
+            rb.constraints |= RigidbodyConstraints2D.FreezeRotation;
+            rb.angularVelocity = 0f;
+        }
+        transform.rotation = Quaternion.identity;
+
+        // ë³¸ì²´ ë° ìì‹ ìŠ¤í”„ë¼ì´íŠ¸ ë Œë”ëŸ¬ì™€ ì›ë˜ ë¨¸í‹°ë¦¬ì–¼/ìƒ‰ìƒ ì €ì¥
         spriteRenderers = GetComponentsInChildren<SpriteRenderer>();
         originalMaterials = new Material[spriteRenderers.Length];
         originalColors = new Color[spriteRenderers.Length];
@@ -51,14 +61,14 @@ public class EnemyBase : MonoBehaviour
             originalColors[i] = spriteRenderers[i].color;
         }
 
-        // ½ºÇÁ¶óÀÌÆ® ÀüÃ¼¸¦ ´Ü»öÀ¸·Î µ¤¾î¾º¿ì´Â °­·ÄÇÑ ÇÃ·¡½Ã¿ë ¸ÓÆ¼¸®¾ó »ı¼º
+        // ìŠ¤í”„ë¼ì´íŠ¸ ì „ì²´ë¥¼ ë‹¨ìƒ‰ìœ¼ë¡œ ë®ì–´ì”Œìš°ëŠ” ê°•ë ¬í•œ í”Œë˜ì‹œìš© ë¨¸í‹°ë¦¬ì–¼ ìƒì„±
         Shader flashShader = Shader.Find("GUI/Text Shader");
         if (flashShader != null)
         {
             flashMaterial = new Material(flashShader);
         }
 
-        // ÇÃ·¹ÀÌ¾î ÀÚµ¿ Å½»ö
+        // í”Œë ˆì´ì–´ ìë™ íƒìƒ‰
         PlayerStats player = FindObjectOfType<PlayerStats>();
         if (player != null)
         {
@@ -66,7 +76,7 @@ public class EnemyBase : MonoBehaviour
         }
     }
 
-    // ¡Ú ¸®ÇÃ·¹ÀÌ(°ÔÀÓ ´Ù½Ã ½ÃÀÛ)ÇÒ ¶§ Ä«¿îÆ®¸¦ 0À¸·Î ÃÊ±âÈ­ÇÏ´Â ÇÔ¼ö
+    // â˜… ë¦¬í”Œë ˆì´(ê²Œì„ ë‹¤ì‹œ ì‹œì‘)í•  ë•Œ ì¹´ìš´íŠ¸ë¥¼ 0ìœ¼ë¡œ ì´ˆê¸°í™”í•˜ëŠ” í•¨ìˆ˜
     public static void ResetSpawnCount()
     {
         totalSpawnedCount = 0;
@@ -76,6 +86,16 @@ public class EnemyBase : MonoBehaviour
     {
         currentHP -= damage;
         TriggerHitFlash();
+        WandererMage.Presentation.CombatJuiceVfx.SpawnHitImpact(transform.position, false);
+        WandererMage.Presentation.CombatJuiceVfx.TriggerHitStop(0.03f, 0.18f);
+
+        // í”¼ê²© ì‹œ ë¯¸ì„¸ ë„‰ë°±ìœ¼ë¡œ íƒ€ê²©ê° ê°•í™”
+        if (playerTransform != null)
+        {
+            float pushDir = Mathf.Sign(transform.position.x - playerTransform.position.x);
+            if (pushDir == 0f) pushDir = 1f;
+            transform.position += new Vector3(pushDir * 0.28f, 0f, 0f);
+        }
 
         if (currentHP <= 0)
         {
@@ -149,7 +169,10 @@ public class EnemyBase : MonoBehaviour
 
     protected virtual void Die()
     {
-        if (manaOrbPrefab != null)
+        WandererMage.Presentation.CombatJuiceVfx.SpawnDeathBurst(transform.position, false);
+        WandererMage.Presentation.CombatJuiceVfx.TriggerHitStop(0.05f, 0.12f);
+
+        if (manaOrbPrefab != null && Random.value < orbDropChance)
         {
             Instantiate(manaOrbPrefab, transform.position, Quaternion.identity);
         }

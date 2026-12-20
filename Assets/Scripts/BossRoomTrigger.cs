@@ -2,9 +2,9 @@ using UnityEngine;
 
 public class BossRoomTrigger : MonoBehaviour
 {
-    public Transform bossRoomCenter;    // º¸½º¹æ Áß¾Ó À§Ä¡
-    public GameObject exitBlockerWall;  // º¸½º¹æ ¾çÂÊ ÀÔ±¸/Ãâ±¸ ¸·´Â Åõ¸í º® ¹­À½
-    public BossController boss;         // º¸½º ¿ÀºêÁ§Æ® ¿¬°á
+    public Transform bossRoomCenter;    // ë³´ìŠ¤ë°© ì¤‘ì•™ ìœ„ì¹˜
+    public GameObject exitBlockerWall;  // ë³´ìŠ¤ë°© ì–‘ìª½ ì…êµ¬/ì¶œêµ¬ ë§‰ëŠ” íˆ¬ëª… ë²½ ë¬¶ìŒ
+    public BossController boss;         // ë³´ìŠ¤ ì˜¤ë¸Œì íŠ¸ ì—°ê²°
     private bool triggered = false;
 
     void Start()

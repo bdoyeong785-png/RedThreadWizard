@@ -3,17 +3,17 @@ using UnityEngine.Video;
 
 public class MonsterVideoController : MonoBehaviour
 {
-    [Header("»óÅÂº° ¿µ»ó ¿ÀºêÁ§Æ® 3°³ ¿¬°á")]
+    [Header("ìƒíƒœë³„ ì˜ìƒ ì˜¤ë¸Œì íŠ¸ 3ê°œ ì—°ê²°")]
     public GameObject idleObj;
     public GameObject runObj;
     public GameObject attackObj;
     private Coroutine flashCoroutine;
     private MaterialPropertyBlock propBlock;
 
-    [Header("ÇÃ·¹ÀÌ¾î ¿¬°á (ºñ¿öµÎ¸é ÀÚµ¿ Å½»ö)")]
+    [Header("í”Œë ˆì´ì–´ ì—°ê²° (ë¹„ì›Œë‘ë©´ ìë™ íƒìƒ‰)")]
     public Transform playerTransform;
 
-    [Header("°Å¸® ¹× ¼Óµµ ¼³Á¤")]
+    [Header("ê±°ë¦¬ ë° ì†ë„ ì„¤ì •")]
     public float attackRange = 1.8f;
     public float detectRange = 8.0f;
 
@@ -28,7 +28,7 @@ public class MonsterVideoController : MonoBehaviour
             if (p != null) playerTransform = p.transform;
         }
 
-        // 3°³ ¿ÀºêÁ§Æ®¸¦ Àı´ë ²ôÁö ¾Ê°í, ¸ğµÎ ÄÑµĞ »óÅÂ¿¡¼­ MeshRenderer¸¸ Á¦¾î
+        // 3ê°œ ì˜¤ë¸Œì íŠ¸ë¥¼ ì ˆëŒ€ ë„ì§€ ì•Šê³ , ëª¨ë‘ ì¼œë‘” ìƒíƒœì—ì„œ MeshRendererë§Œ ì œì–´
         idleRen = SetupVideoObj(idleObj);
         runRen = SetupVideoObj(runObj);
         attackRen = SetupVideoObj(attackObj);
@@ -40,7 +40,7 @@ public class MonsterVideoController : MonoBehaviour
     MeshRenderer SetupVideoObj(GameObject obj)
     {
         if (obj == null) return null;
-        obj.SetActive(true); // Ç×»ó ÄÑµÒ -> ¹é±×¶ó¿îµå µğÄÚµù À¯Áö
+        obj.SetActive(true); // í•­ìƒ ì¼œë‘  -> ë°±ê·¸ë¼ìš´ë“œ ë””ì½”ë”© ìœ ì§€
 
         VideoPlayer vp = obj.GetComponent<VideoPlayer>();
         if (vp != null)
@@ -58,7 +58,7 @@ public class MonsterVideoController : MonoBehaviour
 
         float dist = Vector2.Distance(transform.position, playerTransform.position);
 
-        // ÇÃ·¹ÀÌ¾î ¹æÇâ ¹Ù¶óº¸±â
+        // í”Œë ˆì´ì–´ ë°©í–¥ ë°”ë¼ë³´ê¸°
         float dirX = playerTransform.position.x - transform.position.x;
         if (Mathf.Abs(dirX) > 0.05f)
         {
@@ -85,7 +85,7 @@ public class MonsterVideoController : MonoBehaviour
         if (attackRen != null) attackRen.enabled = (newState == 2);
     }
 
-    // ¿ÜºÎ(MeleeEnemy.cs µî)¿¡¼­ ÇÇ°İ ½Ã ÀÌ ÇÔ¼ö¸¦ È£ÃâÇÏ¸é »¡°£»öÀ¸·Î ±ôºıÀÓ
+    // ì™¸ë¶€(MeleeEnemy.cs ë“±)ì—ì„œ í”¼ê²© ì‹œ ì´ í•¨ìˆ˜ë¥¼ í˜¸ì¶œí•˜ë©´ ë¹¨ê°„ìƒ‰ìœ¼ë¡œ ê¹œë¹¡ì„
     public void TriggerHitFlash(float duration = 0.12f, int flashCount = 2)
     {
         if (flashCoroutine != null) StopCoroutine(flashCoroutine);
@@ -96,9 +96,9 @@ public class MonsterVideoController : MonoBehaviour
     {
         for (int i = 0; i < flashCount; i++)
         {
-            SetTintColor(new Color(1f, 0.25f, 0.25f, 1f)); // °­·ÄÇÑ »¡°£»ö
+            SetTintColor(new Color(1f, 0.25f, 0.25f, 1f)); // ê°•ë ¬í•œ ë¹¨ê°„ìƒ‰
             yield return new WaitForSeconds(duration);
-            SetTintColor(Color.white); // ¿ø·¡ »öÀ¸·Î º¹±Í
+            SetTintColor(Color.white); // ì›ë˜ ìƒ‰ìœ¼ë¡œ ë³µê·€
             yield return new WaitForSeconds(duration * 0.5f);
         }
         SetTintColor(Color.white);

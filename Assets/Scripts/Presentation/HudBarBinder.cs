@@ -56,11 +56,16 @@ namespace WandererMage.Presentation
 
         void Tick(Bar b)
         {
+            if (b.rc == null && !string.IsNullOrEmpty(b.currentMember)) b.rc = new MemberReader(b.source, b.currentMember);
+            if (b.rm == null && !string.IsNullOrEmpty(b.maxMember)) b.rm = new MemberReader(b.source, b.maxMember);
+            if (b.rn == null && !string.IsNullOrEmpty(b.normalizedMember)) b.rn = new MemberReader(b.source, b.normalizedMember);
+            if (b.rs == null && !string.IsNullOrEmpty(b.sealedMember)) b.rs = new MemberReader(b.source, b.sealedMember);
+
             float target;
-            if (!string.IsNullOrEmpty(b.normalizedMember)) { if (!b.rn.TryGetFloat(out target)) return; }
+            if (!string.IsNullOrEmpty(b.normalizedMember)) { if (b.rn == null || !b.rn.TryGetFloat(out target)) return; }
             else
             {
-                float c, m; if (!b.rc.TryGetFloat(out c) || !b.rm.TryGetFloat(out m) || m <= 0f) return;
+                float c, m; if (b.rc == null || b.rm == null || !b.rc.TryGetFloat(out c) || !b.rm.TryGetFloat(out m) || m <= 0f) return;
                 target = c / m;
             }
             target = Mathf.Clamp01(target);

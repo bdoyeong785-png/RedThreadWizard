@@ -2,10 +2,10 @@ using UnityEngine;
 
 public class ParallaxBackground : MonoBehaviour
 {
-    [Header("¹è°æ ÀüÃ¼ ½ºÅ©·Ñ ¼Óµµ (¾ç¼ö: ¿ŞÂÊÀ¸·Î Èå¸§)")]
+    [Header("ë°°ê²½ ì „ì²´ ìŠ¤í¬ë¡¤ ì†ë„ (ì–‘ìˆ˜: ì™¼ìª½ìœ¼ë¡œ íë¦„)")]
     public float scrollSpeed = 2f;
 
-    [Header("ÀÌÀ½»õ °ãÄ§ º¸Á¤ (Áö±İ µü ºÙÀº ¼ıÀÚ ±×´ë·Î µÎ¼¼¿ä!)")]
+    [Header("ì´ìŒìƒˆ ê²¹ì¹¨ ë³´ì • (ì§€ê¸ˆ ë”± ë¶™ì€ ìˆ«ì ê·¸ëŒ€ë¡œ ë‘ì„¸ìš”!)")]
     public float overlapOffset = 4.5f;
 
     private float stepWidth;
@@ -21,7 +21,7 @@ public class ParallaxBackground : MonoBehaviour
             if (found != null) cam = found.transform;
         }
 
-        // 1. ÀÚ½Ä ½ºÇÁ¶óÀÌÆ® Áß °¡Àå ³ĞÀº °¡·Î ±æÀÌ °è»ê
+        // 1. ìì‹ ìŠ¤í”„ë¼ì´íŠ¸ ì¤‘ ê°€ì¥ ë„“ì€ ê°€ë¡œ ê¸¸ì´ ê³„ì‚°
         SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>();
         float maxWorldWidth = 0f;
 
@@ -35,7 +35,7 @@ public class ParallaxBackground : MonoBehaviour
 
         stepWidth = Mathf.Max(0.1f, maxWorldWidth - overlapOffset);
 
-        // 2. ÁÂ/¿ì º¹Á¦º» ÀÚµ¿ »ı¼º (¿øº»¸¸ 1È¸ ½ÇÇà)
+        // 2. ì¢Œ/ìš° ë³µì œë³¸ ìë™ ìƒì„± (ì›ë³¸ë§Œ 1íšŒ ì‹¤í–‰)
         if (!isClone && stepWidth > 0f)
         {
             CreateLoopClone(-stepWidth);
@@ -68,10 +68,10 @@ public class ParallaxBackground : MonoBehaviour
     {
         if (stepWidth <= 0f) return;
 
-        // 1. ¹è°æ ±×·ì ÀüÃ¼°¡ ¿ŞÂÊÀ¸·Î °è¼Ó ½ºÅ©·Ñ
+        // 1. ë°°ê²½ ê·¸ë£¹ ì „ì²´ê°€ ì™¼ìª½ìœ¼ë¡œ ê³„ì† ìŠ¤í¬ë¡¤
         transform.position += Vector3.left * (scrollSpeed * Time.deltaTime);
 
-        // 2. ¿øÁ¡(0)ÀÌ ¾Æ´Ï¶ó "ÇöÀç Ä«¸Ş¶ó À§Ä¡"¸¦ ±âÁØÀ¸·Î ÇÑ Àå ¹İ ÀÌ»ó µÚ·Î Áö³ª°¡¸é ¸Ç ¾Õ(¿À¸¥ÂÊ)À¸·Î Àç¹èÄ¡!
+        // 2. ì›ì (0)ì´ ì•„ë‹ˆë¼ "í˜„ì¬ ì¹´ë©”ë¼ ìœ„ì¹˜"ë¥¼ ê¸°ì¤€ìœ¼ë¡œ í•œ ì¥ ë°˜ ì´ìƒ ë’¤ë¡œ ì§€ë‚˜ê°€ë©´ ë§¨ ì•(ì˜¤ë¥¸ìª½)ìœ¼ë¡œ ì¬ë°°ì¹˜!
         float camX = cam != null ? cam.position.x : 0f;
         float diffX = transform.position.x - camX;
 

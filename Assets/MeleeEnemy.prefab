@@ -134,6 +134,7 @@ GameObject:
   - component: {fileID: 8454778091878363604}
   - component: {fileID: 9093855039006184422}
   - component: {fileID: 6523715809062988450}
+  - component: {fileID: 5075824289088092683}
   m_Layer: 10
   m_Name: MeleeEnemy
   m_TagString: Enemy
@@ -223,15 +224,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 08de7ccc666943a41a51d5db6b1d4a46, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHP: 30
+  maxHP: 75
   currentHP: 0
   contactDamage: 10
   hitFlashColor: {r: 1, g: 0.05, b: 0.05, a: 1}
   flashDuration: 0.1
   flashCount: 2
   manaOrbPrefab: {fileID: 719351775356137859, guid: a1bb835420139064bb43958d0a15ef33, type: 3}
+  orbDropChance: 0.5
   moveSpeed: 3
-  detectRange: 8
 --- !u!61 &8454778091878363604
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -322,6 +323,37 @@ MonoBehaviour:
   playerTransform: {fileID: 0}
   attackRange: 2
   detectRange: 8
+--- !u!114 &5075824289088092683
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2516388991233142417}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04aa340ebc53a1b478cc86be1b93932a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  waypointOffsetMin: 0.5
+  waypointOffsetMax: 1.5
+  waypointRefreshInterval: 1.15
+  separationRadius: 1.6
+  separationStrength: 0.55
+  maxBankAngle: 10
+  alertDelayMin: 0.22
+  alertDelayMax: 0.38
+  alertHopHeight: 0.45
+  bobFrequency: 9.5
+  bobAmplitude: 0.08
+  swayAngle: 5
+  ledgeCheckAhead: 0.9
+  ledgeTeeterDuration: 0.5
+  visionHalfAngleDeg: 75
+  closeHearingRange: 2.8
+  searchDuration: 1.35
+  predictLeadTime: 0.2
+  missErrorChance: 0.3
 --- !u!1 &4544459509942293058
 GameObject:
   m_ObjectHideFlags: 0

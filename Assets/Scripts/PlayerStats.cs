@@ -3,35 +3,35 @@ using UnityEngine;
 
 public class PlayerStats : MonoBehaviour
 {
-    [Header("UI ¿¬°á (ÆÀ¿ø HUD_UI ¿¬µ¿)")]
+    [Header("UI ì—°ê²° (íŒ€ì› HUD_UI ì—°ë™)")]
     [SerializeField] private HUD_UI hudUI;
 
-    [Header("HP / MP ¼³Á¤")]
+    [Header("HP / MP ì„¤ì •")]
     public float maxHp = 100f;
     public float currentHp;
     public float maxMp = 100f;
     public float currentMp;
 
-    [Header("º¸È£¸· (Ctrl Å° - Àü°³ Áß ÀÌµ¿ ºÒ°¡)")]
+    [Header("ë³´í˜¸ë§‰ (Ctrl í‚¤ - ì „ê°œ ì¤‘ ì´ë™ ë¶ˆê°€)")]
     public GameObject shieldObject;
     public float shieldMaxHp = 50f;
     public float currentShieldHp;
     public float shieldMpCostPerSec = 15f;
     public float shieldBreakCooldown = 3f;
 
-    [Header("º¸È£¸· ³»±¸µµ »ö»ó (ÆÄ¶û -> ³ë¶û -> »¡°­)")]
+    [Header("ë³´í˜¸ë§‰ ë‚´êµ¬ë„ ìƒ‰ìƒ (íŒŒë‘ -> ë…¸ë‘ -> ë¹¨ê°•)")]
     public Color shieldFullColor = new Color(0.2f, 0.6f, 1f, 0.55f);
     public Color shieldMidColor = new Color(1f, 0.9f, 0.2f, 0.55f);
     public Color shieldLowColor = new Color(1f, 0.2f, 0.2f, 0.65f);
 
-    [Header("±¸¸£±â (C Å° - Àû Åë°ú ¹«Àû & ÈÄµô ½½·Î¿ì)")]
+    [Header("êµ¬ë¥´ê¸° (C í‚¤ - ì  í†µê³¼ ë¬´ì  & í›„ë”œ ìŠ¬ë¡œìš°)")]
     public float rollSpeed = 16f;
     public float rollDuration = 0.25f;
     public float rollCooldown = 1.2f;
     public float slowDuration = 0.7f;
     public float slowMultiplier = 0.5f;
 
-    [Header("ÇÇ°İ ¹× »¡°£»ö ½Ç·ç¿§ ±ôºıÀÓ ¼³Á¤")]
+    [Header("í”¼ê²© ë° ë¹¨ê°„ìƒ‰ ì‹¤ë£¨ì—£ ê¹œë¹¡ì„ ì„¤ì •")]
     public GameObject hitFlashOverlay;
     public float hitSpeedMultiplier = 1.4f;
     public float hitSpeedDuration = 1.5f;
@@ -88,7 +88,13 @@ public class PlayerStats : MonoBehaviour
 
     void HandleShield()
     {
-        if (isCasting || isRolling || isShieldBroken)
+        if (isCasting || isRolling || isShieldBroken || !Application.isFocused)
+        {
+            ActivateShield(false);
+            return;
+        }
+
+        if (Input.GetKeyUp(KeyCode.LeftControl) || Input.GetKeyUp(KeyCode.RightControl))
         {
             ActivateShield(false);
             return;
@@ -96,13 +102,17 @@ public class PlayerStats : MonoBehaviour
 
         bool shieldKeyHeld = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
 
-        if (shieldKeyHeld && currentMp > 0f)
+        if (shieldKeyHeld && currentMp > 0.01f)
         {
-            ActivateShield(true);
-            UseMp(shieldMpCostPerSec * Time.deltaTime);
-
-            if (currentMp <= 0f)
+            float cost = shieldMpCostPerSec * Time.deltaTime;
+            if (UseMp(cost))
             {
+                ActivateShield(true);
+            }
+            else
+            {
+                currentMp = 0f;
+                UpdateHUD();
                 ActivateShield(false);
             }
         }
@@ -110,6 +120,19 @@ public class PlayerStats : MonoBehaviour
         {
             ActivateShield(false);
         }
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus)
+        {
+            ActivateShield(false);
+        }
+    }
+
+    private void OnDisable()
+    {
+        ActivateShield(false);
     }
 
     void ActivateShield(bool active)
@@ -193,16 +216,23 @@ public class PlayerStats : MonoBehaviour
         return false;
     }
 
+    public void RestoreHp(float amount)
+    {
+        currentHp = Mathf.Min(currentHp + amount, maxHp);
+        UpdateHUD();
+        Debug.Log($"[ì²´ë ¥ íšŒë³µ] í˜„ì¬ HP: {currentHp} / {maxHp}");
+    }
+
     public void RestoreMp(float amount)
     {
         currentMp = Mathf.Min(currentMp + amount, maxMp);
         UpdateHUD();
-        Debug.Log($"[¸¶³ª È¸º¹] ÇöÀç MP: {currentMp} / {maxMp}");
+        Debug.Log($"[ë§ˆë‚˜ íšŒë³µ] í˜„ì¬ MP: {currentMp} / {maxMp}");
     }
 
     public void TakeDamage(float damage)
     {
-        if (isRolling || isInvincible) return;
+        if (isRolling || isInvincible || WandererMage.Presentation.StageIntroSequence.IsIntroPlaying) return;
 
         if (isShieldActive)
         {
@@ -215,7 +245,7 @@ public class PlayerStats : MonoBehaviour
                 CameraFollow.Instance.Shake(0.1f, 0.1f);
             }
 
-            Debug.Log($"[º¸È£¸· ¹æ¾î] ³²Àº º¸È£¸· ³»±¸µµ: {currentShieldHp}");
+            Debug.Log($"[ë³´í˜¸ë§‰ ë°©ì–´] ë‚¨ì€ ë³´í˜¸ë§‰ ë‚´êµ¬ë„: {currentShieldHp}");
 
             if (currentShieldHp <= 0f)
             {
@@ -239,13 +269,13 @@ public class PlayerStats : MonoBehaviour
         }
         StartCoroutine(PlayerHitStopRoutine(0.04f));
 
-        Debug.Log($"[ÇÃ·¹ÀÌ¾î ÇÇ°İ!] ³²Àº HP: {currentHp}");
+        Debug.Log($"[í”Œë ˆì´ì–´ í”¼ê²©!] ë‚¨ì€ HP: {currentHp}");
 
         if (currentHp <= 0f)
         {
             currentHp = 0f;
             UpdateHUD();
-            Debug.Log("ÇÃ·¹ÀÌ¾î »ç¸Á!");
+            Debug.Log("í”Œë ˆì´ì–´ ì‚¬ë§!");
 
             if (GameManager.instance != null)
             {
@@ -272,7 +302,7 @@ public class PlayerStats : MonoBehaviour
 
     private IEnumerator BreakShieldRoutine()
     {
-        Debug.LogWarning("¡Ú [°æ°í] º¸È£¸·ÀÌ ±úÁ³½À´Ï´Ù! 3ÃÊ°£ º¸È£¸·À» »ç¿ëÇÒ ¼ö ¾ø½À´Ï´Ù.");
+        Debug.LogWarning("â˜… [ê²½ê³ ] ë³´í˜¸ë§‰ì´ ê¹¨ì¡ŒìŠµë‹ˆë‹¤! 3ì´ˆê°„ ë³´í˜¸ë§‰ì„ ì‚¬ìš©í•  ìˆ˜ ì—†ìŠµë‹ˆë‹¤.");
         isShieldBroken = true;
         ActivateShield(false);
 
@@ -282,7 +312,7 @@ public class PlayerStats : MonoBehaviour
         isShieldBroken = false;
         UpdateShieldColor();
         UpdateHUD();
-        Debug.Log("¡Ú [º¹±¸] º¸È£¸· ³»±¸µµ°¡ È¸º¹µÇ¾ú½À´Ï´Ù.");
+        Debug.Log("â˜… [ë³µêµ¬] ë³´í˜¸ë§‰ ë‚´êµ¬ë„ê°€ íšŒë³µë˜ì—ˆìŠµë‹ˆë‹¤.");
     }
 
     private IEnumerator HitFlashAndSpeedRoutine()
@@ -332,12 +362,15 @@ public class PlayerStats : MonoBehaviour
     private void OnTriggerEnter2D(Collider2D collision)
     {
         ManaOrb orb = collision.GetComponent<ManaOrb>();
-        if (orb != null || collision.name.Contains("ManaOrb") || collision.CompareTag("ManaOrb"))
+        if (orb != null)
         {
-            float restoreAmount = orb != null ? orb.restoreMpAmount : 25f;
-            RestoreMp(restoreAmount);
+            orb.Collect(this);
+        }
+        else if (collision.name.Contains("ManaOrb") || collision.CompareTag("ManaOrb"))
+        {
+            RestoreMp(25f);
             Destroy(collision.gameObject);
-            Debug.Log("¡Ú ¸¶³ª ±¸½½ È¹µæ ¿Ï·á!");
+            Debug.Log("â˜… ë§ˆë‚˜ êµ¬ìŠ¬ íšë“ ì™„ë£Œ!");
         }
     }
 }

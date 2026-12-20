@@ -3,34 +3,32 @@ using UnityEngine;
 
 public class FlyingEnemy : EnemyBase
 {
-    [Header("°øÁß ÀÌµ¿ ¼³Á¤")]
-    public float moveSpeed = 2.5f;
-    public float detectRange = 14f;
+    [Header("ê³µì¤‘ ì´ë™ ì„¤ì •")]
+    public float moveSpeed = 2.8f;
 
-    [Header("¿ø°Å¸® °ø°İ ¼³Á¤")]
-    public GameObject enemyBulletPrefab; // ¡Ú Àû ÃÑ¾Ë ÇÁ¸®ÆÕ ¿¬°á
-    public Transform firePoint;          // ¡Ú ÃÑ¾ËÀÌ ³ª°¥ À§Ä¡ (ºñ¿öµÎ¸é ¸ö Áß½É¿¡¼­ ¹ß»ç)
-    public float attackRange = 10f;      // ¼öÆò »ç°Å¸® (XÃà ±âÁØ)
-    public float fireCooldown = 2.5f;    // ¹ß»ç °£°İ(ÃÊ)
+    [Header("ì›ê±°ë¦¬ ê³µê²© ì„¤ì •")]
+    public GameObject enemyBulletPrefab;
+    public Transform firePoint;
+    public float attackRange = 13f;
+    public float fireCooldown = 2.4f;
 
     private float nextFireTime = 0f;
     private float fixedY;
+    private EnemyOrganicMotion2D organicMotion;
 
-    // ¡Ú ÇöÀç ÇÃ·¹ÀÌ¾î¸¦ ÃßÀû/°ø°İ ÁßÀÎ °øÁßÇü ¸ó½ºÅÍµéÀ» °øÀ¯ÇØ¼­ °ü¸®
     private static List<FlyingEnemy> activeAttackers = new List<FlyingEnemy>();
-    private const int maxActiveAttackers = 2; // ÇÑ ¹ø¿¡ ÃÖ´ë 2¸¶¸®¸¸ È°¼ºÈ­
+    private const int maxActiveAttackers = 4;
 
     void Start()
     {
         fixedY = transform.position.y;
+        organicMotion = GetComponent<EnemyOrganicMotion2D>();
+        if (organicMotion == null) organicMotion = gameObject.AddComponent<EnemyOrganicMotion2D>();
 
         if (playerTransform == null)
         {
             PlayerStats player = FindObjectOfType<PlayerStats>();
-            if (player != null)
-            {
-                playerTransform = player.transform;
-            }
+            if (player != null) playerTransform = player.transform;
         }
     }
 
@@ -38,38 +36,29 @@ public class FlyingEnemy : EnemyBase
     {
         if (playerTransform == null) return;
 
-        // Á×¾î¼­ »èÁ¦µÈ Ç×¸ñÀÌ ¸®½ºÆ®¿¡ ³²¾ÆÀÖÁö ¾Êµµ·Ï Á¤¸®
         activeAttackers.RemoveAll(e => e == null);
 
-        float horizontalDist = Mathf.Abs(playerTransform.position.x - transform.position.x);
-
-        if (horizontalDist <= detectRange)
+        // ì¸ì‹ ë²”ìœ„ ì œí•œ ì—†ì´ í™œì„± ìŠ¬ë¡¯ì— ì¦‰ì‹œ ë“±ë¡í•´ ì¶”ê²©
+        if (!activeAttackers.Contains(this) && activeAttackers.Count < maxActiveAttackers)
         {
-            // ¾ÆÁ÷ 2¸¶¸®°¡ ¾È Ã¡À¸¸é ³ª¸¦ È°¼º ¸ñ·Ï¿¡ µî·Ï
-            if (!activeAttackers.Contains(this) && activeAttackers.Count < maxActiveAttackers)
-            {
-                activeAttackers.Add(this);
-            }
-        }
-        else
-        {
-            // »ç°Å¸® ¹ÛÀ¸·Î ¸Ö¾îÁö¸é ¸ñ·Ï¿¡¼­ ºüÁü
-            activeAttackers.Remove(this);
+            activeAttackers.Add(this);
         }
 
-        // ¡Ú ³» ÀÌ¸§ÀÌ È°¼º ¸ñ·Ï(ÃÖ´ë 2¸¶¸®)¿¡ ÀÖÀ» ¶§¸¸ ÀÌµ¿ ¹× ¹ß»ç!
         if (activeAttackers.Contains(this))
         {
-            Vector3 targetPos = new Vector3(playerTransform.position.x, fixedY, transform.position.z);
-            transform.position = Vector3.MoveTowards(transform.position, targetPos, moveSpeed * Time.deltaTime);
-
-            float dirX = playerTransform.position.x - transform.position.x;
-            if (Mathf.Abs(dirX) > 0.05f)
+            Vector2 desiredPos = new Vector2(playerTransform.position.x, fixedY);
+            if (organicMotion != null)
             {
-                float sign = Mathf.Sign(dirX);
-                transform.localScale = new Vector3(Mathf.Abs(transform.localScale.x) * sign, transform.localScale.y, transform.localScale.z);
+                Vector2 vel = organicMotion.ComputeOrganicMove(desiredPos, moveSpeed, true);
+                transform.position += new Vector3(vel.x, vel.y * 0.45f, 0f) * Time.deltaTime;
+            }
+            else
+            {
+                Vector3 targetPos = new Vector3(playerTransform.position.x, fixedY, transform.position.z);
+                transform.position = Vector3.MoveTowards(transform.position, targetPos, moveSpeed * Time.deltaTime);
             }
 
+            float horizontalDist = Mathf.Abs(playerTransform.position.x - transform.position.x);
             if (horizontalDist <= attackRange && Time.time >= nextFireTime)
             {
                 ShootAtPlayer();
@@ -80,7 +69,6 @@ public class FlyingEnemy : EnemyBase
 
     void OnDestroy()
     {
-        // Á×À» ¶§ ¸ñ·Ï¿¡¼­ »©¼­ ´ë±â ÁßÀÎ ´Ù¸¥ °øÁßÇü ¸ó½ºÅÍ°¡ ¿Ã ¼ö ÀÖ°Ô ÇÔ
         activeAttackers.Remove(this);
     }
 
@@ -88,12 +76,15 @@ public class FlyingEnemy : EnemyBase
     {
         if (enemyBulletPrefab == null)
         {
-            Debug.LogWarning("[FlyingEnemy] ÀÎ½ºÆåÅÍ¿¡¼­ Enemy Bullet PrefabÀ» ¿¬°áÇØÁÖ¼¼¿ä!");
+            Debug.LogWarning("[FlyingEnemy] ì¸ìŠ¤í™í„°ì—ì„œ Enemy Bullet Prefabì„ ì—°ê²°í•´ì£¼ì„¸ìš”!");
             return;
         }
 
         Vector3 spawnPos = firePoint != null ? firePoint.position : transform.position;
-        Vector2 shootDir = ((Vector2)playerTransform.position - (Vector2)spawnPos).normalized;
+        Vector2 targetPos = organicMotion != null
+            ? organicMotion.GetPredictedTargetPosition(playerTransform)
+            : (Vector2)playerTransform.position;
+        Vector2 shootDir = (targetPos - (Vector2)spawnPos).normalized;
 
         GameObject bulletObj = Instantiate(enemyBulletPrefab, spawnPos, Quaternion.identity);
         EnemyBullet bullet = bulletObj.GetComponent<EnemyBullet>();

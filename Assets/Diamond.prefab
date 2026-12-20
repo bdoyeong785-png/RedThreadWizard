@@ -12,6 +12,8 @@ GameObject:
   - component: {fileID: 7549496028628854482}
   - component: {fileID: 6429289389460511441}
   - component: {fileID: 714446469000269086}
+  - component: {fileID: 8245433768716158131}
+  - component: {fileID: 6104423146921157587}
   m_Layer: 10
   m_Name: Diamond
   m_TagString: Enemy
@@ -29,7 +31,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 7, y: -2, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.35, y: 1.35, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -73,10 +75,10 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: -366598355
-  m_SortingLayer: 3
+  m_SortingLayer: 1
   m_SortingOrder: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
-  m_Color: {r: 1, g: 0.9421057, b: 0, a: 1}
+  m_Sprite: {fileID: -3279561352420051531, guid: 905ff705ebf695441853e5a28bba3ab1, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -98,10 +100,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c8c022c14f517b442997a2a8fdf25fc4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHp: 50
-  currentHp: 0
-  attackDamage: 10
+  maxHP: 65
+  currentHP: 0
+  contactDamage: 10
+  hitFlashColor: {r: 1, g: 0.05, b: 0.05, a: 1}
+  flashDuration: 0.1
+  flashCount: 2
   manaOrbPrefab: {fileID: 719351775356137859, guid: a1bb835420139064bb43958d0a15ef33, type: 3}
+  orbDropChance: 0.5
   normalSpeed: 1.5
   dashSpeed: 8
   dashRange: 5
@@ -142,7 +148,7 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1, y: 1}
+    oldSize: {x: 1.6, y: 1.6}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -151,3 +157,54 @@ BoxCollider2D:
   serializedVersion: 2
   m_Size: {x: 1, y: 1}
   m_EdgeRadius: 0
+--- !u!114 &8245433768716158131
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8869530687334814435}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04aa340ebc53a1b478cc86be1b93932a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  waypointOffsetMin: 0.5
+  waypointOffsetMax: 1.5
+  waypointRefreshInterval: 1.15
+  separationRadius: 1.6
+  separationStrength: 0.55
+  maxBankAngle: 10
+  alertDelayMin: 0.22
+  alertDelayMax: 0.38
+  alertHopHeight: 0.45
+  bobFrequency: 9.5
+  bobAmplitude: 0.08
+  swayAngle: 5
+  ledgeCheckAhead: 0.9
+  ledgeTeeterDuration: 0.5
+  visionHalfAngleDeg: 75
+  closeHearingRange: 2.8
+  searchDuration: 1.35
+  predictLeadTime: 0.2
+  missErrorChance: 0.3
+--- !u!114 &6104423146921157587
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8869530687334814435}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3bb16f00597bd8b4a8fc3e6c1809efab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  targetRenderer: {fileID: 7549496028628854482}
+  frames:
+  - {fileID: -3279561352420051531, guid: 905ff705ebf695441853e5a28bba3ab1, type: 3}
+  - {fileID: -7678354249816516534, guid: 905ff705ebf695441853e5a28bba3ab1, type: 3}
+  - {fileID: -260111006702185976, guid: 905ff705ebf695441853e5a28bba3ab1, type: 3}
+  - {fileID: -6288344453503427269, guid: 905ff705ebf695441853e5a28bba3ab1, type: 3}
+  fps: 10
+  pingPong: 0

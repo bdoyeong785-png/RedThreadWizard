@@ -3,25 +3,35 @@ using UnityEngine;
 
 public class MonsterSpawner : MonoBehaviour
 {
-    [Header("»ı¼ºÇÒ ¸ó½ºÅÍ ÇÁ¸®ÆÕ (¿©±â¿¡ ¸ó½ºÅÍ ³Ö±â)")]
+    [Header("ìƒì„±í•  ëª¬ìŠ¤í„° í”„ë¦¬íŒ¹ (ì—¬ê¸°ì— ëª¬ìŠ¤í„° ë„£ê¸°)")]
     public GameObject[] monsterPrefabs;
 
-    [Header("»ı¼º ÁÖ±â ¹× ¸¶¸´¼ö ¼³Á¤")]
-    public float spawnInterval = 4f;         // ¸î ÃÊ¸¶´Ù 1¸¶¸®¾¿ ³ª¿ÃÁö
-    public int maxMonsterCount = 5;          // µ¿½Ã¿¡ ¸Ê¿¡ »ì¾ÆÀÖÀ» ÃÖ´ë ¸¶¸´¼ö
-    public int totalSpawnLimit = 0;          // 0ÀÌ¸é °è¼Ó »ı¼º, ¼ıÀÚ¸¦ ¾²¸é ÃÑ ±×¸¸Å­¸¸ »ı¼º
+    [Header("ìƒì„± ì£¼ê¸° ë° ë§ˆë¦¿ìˆ˜ ì„¤ì •")]
+    public float spawnInterval = 1.8f;       // ëª‡ ì´ˆë§ˆë‹¤ ìƒì„±í• ì§€
+    public int maxMonsterCount = 12;         // ë™ì‹œì— ë§µì— ì‚´ì•„ìˆì„ ìµœëŒ€ ë§ˆë¦¿ìˆ˜
+    public int initialWaveCount = 4;         // ì¸íŠ¸ë¡œ ì¢…ë£Œ í›„ ì¹´ë©”ë¼ ë°– ì˜¤ë¥¸ìª½ ì´ˆê¸° ì›¨ì´ë¸Œ ìˆ˜
+    public int totalSpawnLimit = 0;          // 0ì´ë©´ ê³„ì† ìƒì„±, ìˆ«ìë¥¼ ì“°ë©´ ì´ ê·¸ë§Œí¼ë§Œ ìƒì„±
 
-    [Header("ÇÃ·¹ÀÌ¾î °¨Áö °Å¸®")]
-    public float activationDistance = 18f;   // ÇÃ·¹ÀÌ¾î°¡ ÀÌ °Å¸® ¾È¿¡ ¿Í¾ß ÀÛµ¿ ½ÃÀÛ
+    [Header("ì¹´ë©”ë¼ ë°– ì˜¤ë¥¸ìª½(ì§„í–‰ ë°©í–¥) ì „ìš© ìƒì„± ì„¤ì •")]
+    public bool spawnOutsideCamera = true;
+    public bool spawnRightSideOnly = true;   // ë“± ë’¤(ì™¼ìª½) ê¸°ìŠµ ë°©ì§€ë¥¼ ìœ„í•´ ì˜¤ë¥¸ìª½ ì „ë°©ì—ì„œë§Œ ìƒì„±
+    public float cameraSpawnMargin = 2.5f;   // ì¹´ë©”ë¼ ì‹œì•¼ ë°”ê¹¥ ì—¬ìœ  ê±°ë¦¬
+    public float groundSpawnY = -1.6f;       // ì§€ìƒí˜• ëª¬ìŠ¤í„° ìƒì„± Y
+    public float airSpawnYMin = 1.2f;        // ê³µì¤‘í˜• ëª¬ìŠ¤í„° ìµœì†Œ ìƒì„± Y
+    public float airSpawnYMax = 3.4f;        // ê³µì¤‘í˜• ëª¬ìŠ¤í„° ìµœëŒ€ ìƒì„± Y
+    public float maxSpawnX = 118f;           // ìµœì¢… ë³´ìŠ¤ êµ¬ì—­ ì§ì „ê¹Œì§€ë§Œ ìƒì„±
+
+    [Header("í”Œë ˆì´ì–´ ê°ì§€ ê±°ë¦¬")]
+    public float activationDistance = 135f;
 
     private Transform player;
     private float spawnTimer = 0f;
     private int spawnedTotal = 0;
+    private bool initialWaveSpawned = false;
     private List<GameObject> activeMonsters = new List<GameObject>();
 
     void Start()
     {
-        // ¾À¿¡¼­ Player ÅÂ±×¸¦ °¡Áø ÁÖÀÎ°ø ÀÚµ¿ Ã£±â
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null)
         {
@@ -31,50 +41,92 @@ public class MonsterSpawner : MonoBehaviour
 
     void Update()
     {
-        // ÀÌ¹Ì Á×¾î¼­ »èÁ¦µÈ ¸ó½ºÅÍ´Â ¸ñ·Ï¿¡¼­ ÀÚµ¿ Á¤¸®
+        // ì¸íŠ¸ë¡œ í˜ì´ë“œì¸ & ì…ì¥ ì—°ì¶œ ì¤‘ì—ëŠ” ì  ìŠ¤í° ì™„ì „ ì°¨ë‹¨
+        if (WandererMage.Presentation.StageIntroSequence.IsIntroPlaying)
+            return;
+
+        // ì´ë¯¸ ì£½ì–´ì„œ ì‚­ì œëœ ëª¬ìŠ¤í„°ëŠ” ëª©ë¡ì—ì„œ ìë™ ì •ë¦¬
         activeMonsters.RemoveAll(m => m == null);
 
-        // ÃÑ »ı¼º Á¦ÇÑ¿¡ µµ´ŞÇßÀ¸¸é ¸ØÃã
+        // ë³´ìŠ¤ì „ ì¤‘ì—ëŠ” ì¶”ê°€ ì†Œí™˜ ì¤‘ë‹¨
+        if (CameraFollow.Instance != null && CameraFollow.Instance.isBossFight)
+            return;
+
+        // ì´ ìƒì„± ì œí•œì— ë„ë‹¬í–ˆìœ¼ë©´ ë©ˆì¶¤
         if (totalSpawnLimit > 0 && spawnedTotal >= totalSpawnLimit)
             return;
 
-        // ÇöÀç ÇÊµå¿¡ ¸ó½ºÅÍ°¡ ÃÖ´ë ¸¶¸´¼ö¸¸Å­ ÀÖÀ¸¸é ´ë±â
+        // ì¸íŠ¸ë¡œ ì™„ë£Œ í›„ ì¹´ë©”ë¼ ì˜¤ë¥¸ìª½ ë°”ê¹¥ ì´ˆê¸° ì›¨ì´ë¸Œ ë°°ì¹˜
+        if (!initialWaveSpawned && player != null)
+        {
+            initialWaveSpawned = true;
+            int wave = Mathf.Clamp(initialWaveCount, 0, maxMonsterCount);
+            for (int i = 0; i < wave; i++)
+            {
+                SpawnMonster(i * 2.2f);
+            }
+        }
+
         if (activeMonsters.Count >= maxMonsterCount)
             return;
 
-        // ÇÃ·¹ÀÌ¾î°¡ ½ºÆ÷³Ê ±ÙÃ³¿¡ ÀÖÀ» ¶§¸¸ ¼ÒÈ¯
         if (player != null && Vector2.Distance(transform.position, player.position) > activationDistance)
             return;
 
         spawnTimer += Time.deltaTime;
         if (spawnTimer >= spawnInterval)
         {
-            SpawnMonster();
+            SpawnMonster(0f);
             spawnTimer = 0f;
         }
     }
 
-    void SpawnMonster()
+    void SpawnMonster(float extraHorizontalOffset)
     {
         if (monsterPrefabs == null || monsterPrefabs.Length == 0)
         {
-            Debug.LogWarning("[½ºÆ÷³Ê] »ı¼ºÇÒ ¸ó½ºÅÍ ÇÁ¸®ÆÕÀÌ ¿¬°áµÇÁö ¾Ê¾Ò½À´Ï´Ù!");
+            Debug.LogWarning("[ìŠ¤í¬ë„ˆ] ìƒì„±í•  ëª¬ìŠ¤í„° í”„ë¦¬íŒ¹ì´ ì—°ê²°ë˜ì§€ ì•Šì•˜ìŠµë‹ˆë‹¤!");
             return;
         }
 
-        // µî·ÏµÈ ¸ó½ºÅÍ Á¾·ù Áß ·£´ı 1¸¶¸® ¼±ÅÃ
         int randomIndex = Random.Range(0, monsterPrefabs.Length);
         GameObject selectedPrefab = monsterPrefabs[randomIndex];
+        if (selectedPrefab == null) return;
 
-        if (selectedPrefab != null)
-        {
-            GameObject newMonster = Instantiate(selectedPrefab, transform.position, Quaternion.identity);
-            activeMonsters.Add(newMonster);
-            spawnedTotal++;
-        }
+        bool isFlying = selectedPrefab.GetComponent<FlyingEnemy>() != null;
+        if (!TryComputeSpawnPosition(isFlying, extraHorizontalOffset, out Vector3 spawnPos))
+            return;
+
+        GameObject newMonster = Instantiate(selectedPrefab, spawnPos, Quaternion.identity);
+        activeMonsters.Add(newMonster);
+        spawnedTotal++;
     }
 
-    // ¿¡µğÅÍ È­¸é(Scene)¿¡¼­ ½ºÆ÷³Ê °¨Áö ¹üÀ§¸¦ ÃÊ·Ï»ö ¿øÀ¸·Î Ç¥½Ã
+    bool TryComputeSpawnPosition(bool isFlying, float extraOffset, out Vector3 result)
+    {
+        float spawnX = transform.position.x;
+        float spawnY = isFlying ? Random.Range(airSpawnYMin, airSpawnYMax) : groundSpawnY;
+
+        if (spawnOutsideCamera && Camera.main != null)
+        {
+            Camera cam = Camera.main;
+            float zDist = Mathf.Abs(cam.transform.position.z);
+            Vector3 rightEdge = cam.ViewportToWorldPoint(new Vector3(1f, 0.5f, zDist));
+
+            // í•­ìƒ ì§„í–‰ ë°©í–¥(ì¹´ë©”ë¼ ì˜¤ë¥¸ìª½ ë°”ê¹¥)ì—ì„œë§Œ ìŠ¤í°í•˜ì—¬ ì˜ì°½ ì¤‘ ë“± ë’¤ ê¸°ìŠµ ì°¨ë‹¨
+            spawnX = rightEdge.x + cameraSpawnMargin + Random.Range(0.8f, 3.5f) + extraOffset;
+
+            if (spawnX > maxSpawnX)
+            {
+                result = Vector3.zero;
+                return false;
+            }
+        }
+
+        result = new Vector3(spawnX, spawnY, 0f);
+        return true;
+    }
+
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.green;

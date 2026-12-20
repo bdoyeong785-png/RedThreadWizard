@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class EnemyBullet : MonoBehaviour
 {
-    [Header("Àû ÅºÈ¯ ¼Ó¼º")]
+    [Header("ì  íƒ„í™˜ ì†ì„±")]
     public float speed = 8f;
     public float damage = 15f;
     public float lifetime = 4f;
@@ -14,7 +14,7 @@ public class EnemyBullet : MonoBehaviour
     {
         moveDirection = direction.normalized;
 
-        // ³¯¾Æ°¡´Â °¢µµ¿¡ ¸ÂÃç ÃÑ¾Ë ÀÌ¹ÌÁö È¸Àü
+        // ë‚ ì•„ê°€ëŠ” ê°ë„ì— ë§ì¶° ì´ì•Œ ì´ë¯¸ì§€ íšŒì „
         float angle = Mathf.Atan2(moveDirection.y, moveDirection.x) * Mathf.Rad2Deg;
         transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
@@ -32,11 +32,11 @@ public class EnemyBullet : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        // °°Àº ÀûÀÌ³ª Àû ÃÑ¾Ë³¢¸®´Â ¹«½Ã
+        // ê°™ì€ ì ì´ë‚˜ ì  ì´ì•Œë¼ë¦¬ëŠ” ë¬´ì‹œ
         if (collision.CompareTag("Enemy") || collision.GetComponent<EnemyBullet>() != null)
             return;
 
-        // ÇÃ·¹ÀÌ¾î(¶Ç´Â º¸È£¸· »óÅÂÀÎ ÇÃ·¹ÀÌ¾î) Å¸°İ
+        // í”Œë ˆì´ì–´(ë˜ëŠ” ë³´í˜¸ë§‰ ìƒíƒœì¸ í”Œë ˆì´ì–´) íƒ€ê²©
         if (collision.CompareTag("Player"))
         {
             PlayerStats playerStats = collision.GetComponent<PlayerStats>();
@@ -48,7 +48,7 @@ public class EnemyBullet : MonoBehaviour
             return;
         }
 
-        // ¹Ù´ÚÀÌ³ª º®¿¡ ´êÀ¸¸é ¼Ò¸ê
+        // ë°”ë‹¥ì´ë‚˜ ë²½ì— ë‹¿ìœ¼ë©´ ì†Œë©¸
         if (collision.CompareTag("Ground"))
         {
             Destroy(gameObject);

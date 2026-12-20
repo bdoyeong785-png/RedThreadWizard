@@ -5,9 +5,9 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager instance;
 
-    [Header("°á°ú UI ÆĞ³Î (ºñ¿öµÎ¾îµµ ±âº» ÀÛµ¿ÇÔ)")]
-    public GameObject gameClearPanel; // º¸½º Ã³Ä¡ ½Ã ÄÓ ÆĞ³Î
-    public GameObject gameOverPanel;  // ÇÃ·¹ÀÌ¾î »ç¸Á ½Ã ÄÓ ÆĞ³Î
+    [Header("ê²°ê³¼ UI íŒ¨ë„ (ë¹„ì›Œë‘ì–´ë„ ê¸°ë³¸ ì‘ë™í•¨)")]
+    public GameObject gameClearPanel; // ë³´ìŠ¤ ì²˜ì¹˜ ì‹œ ì¼¤ íŒ¨ë„
+    public GameObject gameOverPanel;  // í”Œë ˆì´ì–´ ì‚¬ë§ ì‹œ ì¼¤ íŒ¨ë„
 
     private bool isGameEnded = false;
 
@@ -22,7 +22,7 @@ public class GameManager : MonoBehaviour
             Destroy(gameObject);
         }
 
-        // ¾ÀÀÌ ´Ù½Ã ½ÃÀÛµÉ ¶§ ¸ØÃçÀÖ´ø ½Ã°£À» ¹İµå½Ã Á¤»ó(1)À¸·Î º¹±¸!
+        // ì”¬ì´ ë‹¤ì‹œ ì‹œì‘ë  ë•Œ ë©ˆì¶°ìˆë˜ ì‹œê°„ì„ ë°˜ë“œì‹œ ì •ìƒ(1)ìœ¼ë¡œ ë³µêµ¬!
         Time.timeScale = 1f;
     }
 
@@ -32,41 +32,45 @@ public class GameManager : MonoBehaviour
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
     }
 
-    // ¡Ú º¸½º Ã³Ä¡ ½Ã È£Ãâ -> °ÔÀÓ Å¬¸®¾î!
+    // â˜… ë³´ìŠ¤ ì²˜ì¹˜ ì‹œ í˜¸ì¶œ -> ê²Œì„ í´ë¦¬ì–´!
     public void TriggerGameClear()
     {
         if (isGameEnded) return;
         isGameEnded = true;
 
-        Debug.Log("¡Ú °ÔÀÓ Å¬¸®¾î! º¸½º¸¦ Ã³Ä¡Çß½À´Ï´Ù.");
+        Debug.Log("â˜… ê²Œì„ í´ë¦¬ì–´! ë³´ìŠ¤ë¥¼ ì²˜ì¹˜í–ˆìŠµë‹ˆë‹¤.");
         if (gameClearPanel != null) gameClearPanel.SetActive(true);
-        Time.timeScale = 0f; // °ÔÀÓ ÀÏ½ÃÁ¤Áö
+        Time.timeScale = 0f; // ê²Œì„ ì¼ì‹œì •ì§€
     }
 
-    // ¡Ú ÇÃ·¹ÀÌ¾î »ç¸Á ½Ã È£Ãâ -> °ÔÀÓ ¿À¹ö!
+    // â˜… í”Œë ˆì´ì–´ ì‚¬ë§ ì‹œ í˜¸ì¶œ -> ê²Œì„ ì˜¤ë²„!
     public void TriggerGameOver()
     {
         if (isGameEnded) return;
         isGameEnded = true;
 
-        Debug.Log("¡Ú °ÔÀÓ ¿À¹ö! ÇÃ·¹ÀÌ¾î°¡ ¾²·¯Á³½À´Ï´Ù.");
+        Debug.Log("â˜… ê²Œì„ ì˜¤ë²„! í”Œë ˆì´ì–´ê°€ ì“°ëŸ¬ì¡ŒìŠµë‹ˆë‹¤.");
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
-        Time.timeScale = 0f; // °ÔÀÓ ÀÏ½ÃÁ¤Áö
+        Time.timeScale = 0f; // ê²Œì„ ì¼ì‹œì •ì§€
     }
 
-    // ¡Ú ¸®ÇÃ·¹ÀÌ (´Ù½Ã ½ÃÀÛ) ¹öÆ°¿¡ ¿¬°áÇÒ ÇÔ¼ö!
+    // â˜… ë¦¬í”Œë ˆì´ (ë‹¤ì‹œ ì‹œì‘) ë²„íŠ¼ì— ì—°ê²°í•  í•¨ìˆ˜!
     public void RestartGame()
     {
-        Time.timeScale = 1f; // ¸ØÃá ½Ã°£ ¸ÕÀú µÇµ¹¸®±â
+        Time.timeScale = 1f; // ë©ˆì¶˜ ì‹œê°„ ë¨¼ì € ë˜ëŒë¦¬ê¸°
         EnemyBase.ResetSpawnCount();
         Scene currentScene = SceneManager.GetActiveScene();
         SceneManager.LoadScene(currentScene.name);
     }
 
-    // ¡Ú °ÔÀÓ Á¾·á ¹öÆ°¿ë (ÇÊ¿ä ½Ã ¿¬°á)
+    // â˜… ê²Œì„ ì¢…ë£Œ ë²„íŠ¼ìš© (ë¹Œë“œ ë° ì—ë””í„° Play Mode ëª¨ë‘ ì •ìƒ ì¢…ë£Œ)
     public void QuitGame()
     {
         Time.timeScale = 1f;
+        Debug.Log("â˜… ê²Œì„ì„ ì¢…ë£Œí•©ë‹ˆë‹¤.");
         Application.Quit();
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#endif
     }
 }

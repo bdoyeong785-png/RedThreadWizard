@@ -3,29 +3,31 @@ using UnityEngine;
 
 public class BossController : MonoBehaviour
 {
-    [Header("º¸½º ±âº» ½ºÅÈ (ÀÏ¹İ ¸ó½ºÅÍÀÇ 2~3¹è Ã¼±Ş)")]
-    public string bossName = "ºÓÀº ½ÇÀÇ ¼öÈ£ÀÚ";
+    [Header("ë³´ìŠ¤ ê¸°ë³¸ ìŠ¤íƒ¯ (ì¼ë°˜ ëª¬ìŠ¤í„°ì˜ 2~3ë°° ì²´ê¸‰)")]
+    public string bossName = "ë¶‰ì€ ì‹¤ì˜ ìˆ˜í˜¸ì";
     public float maxHp = 500f;
     public float currentHp;
     public float contactDamage = 20f;
-    public bool isImmuneToStun = true; // º¸½º´Â ½ºÅÏ ¸é¿ª
+    public bool isImmuneToStun = true; // ë³´ìŠ¤ëŠ” ìŠ¤í„´ ë©´ì—­
 
-    [Header("ÇÃ·¹ÀÌ¾î ÀÚµ¿ °¨Áö (°Å¸® ¾ÈÀ¸·Î ¿À¸é ¹Ù·Î ÀüÅõ ½ÃÀÛ!)")]
+    [Header("í”Œë ˆì´ì–´ ìë™ ê°ì§€ (ê±°ë¦¬ ì•ˆìœ¼ë¡œ ì˜¤ë©´ ë°”ë¡œ ì „íˆ¬ ì‹œì‘!)")]
     public float detectRange = 14f;
 
-    [Header("ÀüÅõ ÆĞÅÏ ¼³Á¤")]
-    public float patternInterval = 2.0f;   // ÆĞÅÏ »çÀÌ ÈŞ½Ä ½Ã°£ (¿µÃ¢ Å¸ÀÌ¹Ö)
-    public float dashSpeed = 16f;          // °­½À µ¹Áø ¼Óµµ
-    public GameObject bossBulletPrefab;    // º¸½º°¡ ½î´Â Åº¸· ÇÁ¸®ÆÕ
-    public Transform firePoint;            // Åº¸· ¹ß»ç À§Ä¡ (ºñ¿öµÎ¸é º¸½º ¸ö¿¡¼­ ¹ß»ç)
+    [Header("ì „íˆ¬ íŒ¨í„´ ì„¤ì •")]
+    public float patternInterval = 2.0f;   // íŒ¨í„´ ì‚¬ì´ íœ´ì‹ ì‹œê°„ (ì˜ì°½ íƒ€ì´ë°)
+    public float dashSpeed = 16f;          // ê°•ìŠµ ëŒì§„ ì†ë„
+    public GameObject bossBulletPrefab;    // ë³´ìŠ¤ê°€ ì˜ëŠ” íƒ„ë§‰ í”„ë¦¬íŒ¹
+    public Transform firePoint;            // íƒ„ë§‰ ë°œì‚¬ ìœ„ì¹˜ (ë¹„ì›Œë‘ë©´ ë³´ìŠ¤ ëª¸ì—ì„œ ë°œì‚¬)
     public float bulletSpeed = 10f;
 
-    [Header("³»·ÁÂï±â È­¸é Èçµé¸² ¼³Á¤")]
-    public float slamShakeDuration = 0.35f; // ³»·ÁÂïÀ» ¶§ Èçµé¸®´Â ½Ã°£
-    public float slamShakeIntensity = 0.45f; // ³»·ÁÂïÀ» ¶§ Èçµé¸®´Â °­µµ
+    [Header("ë‚´ë ¤ì°ê¸° í™”ë©´ í”ë“¤ë¦¼ ì„¤ì •")]
+    public float slamShakeDuration = 0.35f; // ë‚´ë ¤ì°ì„ ë•Œ í”ë“¤ë¦¬ëŠ” ì‹œê°„
+    public float slamShakeIntensity = 0.45f; // ë‚´ë ¤ì°ì„ ë•Œ í”ë“¤ë¦¬ëŠ” ê°•ë„
 
-    [Header("Å¬¸®¾î ½Ã ¿­¸± º®")]
+    [Header("í´ë¦¬ì–´ ì‹œ ì—´ë¦´ ë²½ & ìµœì¢… ë³´ìŠ¤ ì—¬ë¶€")]
     public GameObject exitBlockerWall;
+    public bool triggersGameClear = true;
+    public Color bossBaseColor = Color.white;
 
     private Transform player;
     private Rigidbody2D rb;
@@ -33,18 +35,29 @@ public class BossController : MonoBehaviour
     private Material originalMaterial;
     private Material flashMaterial;
     private CameraFollow cameraFollow;
+    private EnemyOrganicMotion2D organicMotion;
     private bool isBattleStarted = false;
     private bool isActing = false;
+    private bool isDead = false;
 
     void Awake()
     {
         currentHp = maxHp;
         rb = GetComponent<Rigidbody2D>();
+        if (rb != null)
+        {
+            rb.constraints |= RigidbodyConstraints2D.FreezeRotation;
+            rb.angularVelocity = 0f;
+        }
+        transform.rotation = Quaternion.identity;
+        organicMotion = GetComponent<EnemyOrganicMotion2D>();
+        if (organicMotion == null) organicMotion = gameObject.AddComponent<EnemyOrganicMotion2D>();
         sr = GetComponent<SpriteRenderer>();
 
         if (sr != null)
         {
             originalMaterial = sr.sharedMaterial;
+            sr.color = bossBaseColor;
         }
 
         Shader flashShader = Shader.Find("GUI/Text Shader");
@@ -96,7 +109,7 @@ public class BossController : MonoBehaviour
     {
         if (isBattleStarted) return;
         isBattleStarted = true;
-        Debug.Log($"¡Ú [{bossName}] ÀüÅõ ½ÃÀÛ! ÆĞÅÏ ·çÇÁ¸¦ °¡µ¿ÇÕ´Ï´Ù.");
+        Debug.Log($"â˜… [{bossName}] ì „íˆ¬ ì‹œì‘! íŒ¨í„´ ë£¨í”„ë¥¼ ê°€ë™í•©ë‹ˆë‹¤.");
         StartCoroutine(BossPatternLoop());
     }
 
@@ -112,15 +125,15 @@ public class BossController : MonoBehaviour
                 switch (randomPattern)
                 {
                     case 0:
-                        Debug.Log("[º¸½º ÆĞÅÏ 1] ºÎÃ¤²Ã Åº¸· ¹ß»ç!");
+                        Debug.Log("[ë³´ìŠ¤ íŒ¨í„´ 1] ë¶€ì±„ê¼´ íƒ„ë§‰ ë°œì‚¬!");
                         yield return StartCoroutine(Pattern_SpreadShot());
                         break;
                     case 1:
-                        Debug.Log("[º¸½º ÆĞÅÏ 2] °í¼Ó µ¹Áø!");
+                        Debug.Log("[ë³´ìŠ¤ íŒ¨í„´ 2] ê³ ì† ëŒì§„!");
                         yield return StartCoroutine(Pattern_ChargeDash());
                         break;
                     case 2:
-                        Debug.Log("[º¸½º ÆĞÅÏ 3] Á¡ÇÁ ³»·ÁÂï±â!");
+                        Debug.Log("[ë³´ìŠ¤ íŒ¨í„´ 3] ì í”„ ë‚´ë ¤ì°ê¸°!");
                         yield return StartCoroutine(Pattern_JumpSlam());
                         break;
                 }
@@ -130,7 +143,7 @@ public class BossController : MonoBehaviour
         }
     }
 
-    // [ÆĞÅÏ 1] ¿ø°Å¸® ºÎÃ¤²Ã Åº¸· 3¹ß
+    // [íŒ¨í„´ 1] ì›ê±°ë¦¬ ë¶€ì±„ê¼´ íƒ„ë§‰ 3ë°œ
     private IEnumerator Pattern_SpreadShot()
     {
         isActing = true;
@@ -142,7 +155,7 @@ public class BossController : MonoBehaviour
 
         if (bossBulletPrefab == null)
         {
-            Debug.LogWarning("[º¸½º °æ°í] Boss Bullet Prefab Ä­ÀÌ ºñ¾î ÀÖ¾î¼­ Åº¸·ÀÌ ¾È ³ª°©´Ï´Ù!");
+            Debug.LogWarning("[ë³´ìŠ¤ ê²½ê³ ] Boss Bullet Prefab ì¹¸ì´ ë¹„ì–´ ìˆì–´ì„œ íƒ„ë§‰ì´ ì•ˆ ë‚˜ê°‘ë‹ˆë‹¤!");
             isActing = false;
             yield break;
         }
@@ -162,7 +175,7 @@ public class BossController : MonoBehaviour
         isActing = false;
     }
 
-    // [ÆĞÅÏ 2] °­½ÀÇü °í¼Ó µ¹Áø
+    // [íŒ¨í„´ 2] ê°•ìŠµí˜• ê³ ì† ëŒì§„
     private IEnumerator Pattern_ChargeDash()
     {
         isActing = true;
@@ -184,14 +197,28 @@ public class BossController : MonoBehaviour
         isActing = false;
     }
 
-    // [ÆĞÅÏ 3] µµ¾à ÈÄ ³»·ÁÂï±â + ¹Ù´Ú Ãæµ¹ ½Ã ¹¬Á÷ÇÑ È­¸é Èçµé¸²
+    // [íŒ¨í„´ 3] ë„ì•½ í›„ ë‚´ë ¤ì°ê¸° (0.15ì´ˆ ì›…í¬ë¦¬ê¸° íƒ„ì„± + 0.2ì´ˆ ì„ í–‰ ì˜ˆì¸¡ + ì¼ì • í™•ë¥  í—›ë°œì§ˆ ì˜¤ì°¨)
     private IEnumerator Pattern_JumpSlam()
     {
         isActing = true;
         LookAtPlayer();
 
-        float dirX = Mathf.Sign(player.position.x - transform.position.x);
-        if (rb != null) rb.velocity = new Vector2(dirX * 7f, 14f);
+        // ì í”„ ì „ 0.15ì´ˆ ì›…í¬ë¦¬ê¸°(Squash) ì˜ˆë¹„ ë™ì‘
+        if (organicMotion != null)
+        {
+            organicMotion.TriggerJumpSquashStretch(0.15f);
+            organicMotion.ShowIndicator("!", new Color(1f, 0.55f, 0.25f, 1f), 0.35f);
+        }
+        yield return new WaitForSeconds(0.15f);
+
+        // 0.2ì´ˆ ë’¤ ì˜ˆìƒ ìœ„ì¹˜ ê³„ì‚° + 30% í™•ë¥  ì§§ê±°ë‚˜ ê¸´ í—›ë°œì§ˆ ì˜¤ì°¨
+        Vector2 targetPos = organicMotion != null
+            ? organicMotion.GetPredictedTargetPosition(player)
+            : (Vector2)player.position;
+        float deltaX = targetPos.x - transform.position.x;
+        float launchVx = Mathf.Clamp(deltaX / 0.75f, -12f, 12f);
+
+        if (rb != null) rb.velocity = new Vector2(launchVx, 14f);
         yield return new WaitForSeconds(0.75f);
 
         if (rb != null) rb.velocity = new Vector2(0f, -22f);
@@ -222,7 +249,7 @@ public class BossController : MonoBehaviour
 
         if (cameraFollow != null)
         {
-            cameraFollow.SendMessage("Shake", new Vector2(slamShakeDuration, slamShakeIntensity), SendMessageOptions.DontRequireReceiver);
+            cameraFollow.Shake(slamShakeDuration, slamShakeIntensity);
         }
 
         StartCoroutine(FallbackCameraShake(slamShakeDuration, slamShakeIntensity));
@@ -256,7 +283,9 @@ public class BossController : MonoBehaviour
     public void TakeDamage(float damage)
     {
         currentHp -= damage;
-        Debug.Log($"[º¸½º ÇÇ°İ] {bossName} ³²Àº HP: {currentHp} / {maxHp}");
+        Debug.Log($"[ë³´ìŠ¤ í”¼ê²©] {bossName} ë‚¨ì€ HP: {currentHp} / {maxHp}");
+        WandererMage.Presentation.CombatJuiceVfx.SpawnHitImpact(transform.position, true);
+        WandererMage.Presentation.CombatJuiceVfx.TriggerHitStop(0.035f, 0.18f);
         StartCoroutine(DamageFlash());
 
         if (currentHp <= 0) Die();
@@ -270,7 +299,7 @@ public class BossController : MonoBehaviour
             sr.color = new Color(1f, 0.05f, 0.05f, 1f);
             yield return new WaitForSeconds(0.1f);
             if (originalMaterial != null) sr.material = originalMaterial;
-            sr.color = Color.white;
+            sr.color = bossBaseColor;
         }
     }
 
@@ -290,13 +319,41 @@ public class BossController : MonoBehaviour
 
     void Die()
     {
-        Debug.Log($"¡Ú [{bossName}] Ã³Ä¡ ¿Ï·á!");
+        if (isDead) return;
+        isDead = true;
+
+        Debug.Log($"â˜… [{bossName}] ì²˜ì¹˜ ì™„ë£Œ!");
+        WandererMage.Presentation.CombatJuiceVfx.SpawnDeathBurst(transform.position, true);
+        WandererMage.Presentation.CombatJuiceVfx.TriggerHitStop(0.085f, 0.08f);
+
         if (exitBlockerWall != null) exitBlockerWall.SetActive(false);
 
-        // ¡Ú °ÔÀÓ Å¬¸®¾î È£Ãâ!
-        if (GameManager.instance != null)
+        // ë‚¨ì€ ë‹¤ë¥¸ ë³´ìŠ¤ê°€ ë” ìˆëŠ”ì§€ í™•ì¸ (ìµœì¢… ë³´ìŠ¤ì´ê±°ë‚˜, ì”¬ì— ë‚¨ì€ ë§ˆì§€ë§‰ ë³´ìŠ¤ë¥¼ ì²˜ì¹˜í•˜ë©´ ìŠ¹ë¦¬!)
+        int otherAliveBosses = 0;
+        BossController[] allBosses = FindObjectsOfType<BossController>();
+        foreach (BossController b in allBosses)
         {
-            GameManager.instance.TriggerGameClear();
+            if (b != null && b != this && !b.isDead && b.currentHp > 0f)
+            {
+                otherAliveBosses++;
+            }
+        }
+
+        if (triggersGameClear || otherAliveBosses == 0)
+        {
+            GameManager gm = GameManager.instance != null ? GameManager.instance : FindObjectOfType<GameManager>();
+            if (gm != null)
+            {
+                gm.TriggerGameClear();
+            }
+        }
+        else
+        {
+            if (cameraFollow != null && cameraFollow.isBossFight)
+            {
+                cameraFollow.isBossFight = false;
+            }
+            Debug.Log($"â˜… ì¤‘ê°„ ë³´ìŠ¤ [{bossName}] ê²©íŒŒ! ë‚¨ì€ ë³´ìŠ¤: {otherAliveBosses}ë§ˆë¦¬ â€” ì˜¤ë¥¸ìª½ìœ¼ë¡œ ì „ì§„í•˜ì„¸ìš”!");
         }
 
         Destroy(gameObject);

@@ -5,25 +5,25 @@ public class CameraFollow : MonoBehaviour
 {
     public static CameraFollow Instance;
 
-    [Header("ÃßÀû ´ë»ó (Player)")]
+    [Header("ì¶”ì  ëŒ€ìƒ (Player)")]
     public Transform target;
 
-    [Header("½Ã¾ß ±¸µµ (ÁøÇà ¹æÇâÀÎ ¿ìÃøÀÌ ³Ğ°Ô º¸ÀÌµµ·Ï X: +3)")]
+    [Header("ì‹œì•¼ êµ¬ë„ (ì§„í–‰ ë°©í–¥ì¸ ìš°ì¸¡ì´ ë„“ê²Œ ë³´ì´ë„ë¡ X: +3)")]
     public Vector3 offset = new Vector3(3.0f, 1.2f, -10f);
     public float smoothSpeed = 6f;
 
-    [Header("Ä«¸Ş¶ó ÀÌµ¿ ÇÑ°è¼± (¸Ê ³¡¿¡¼­ Ä«¸Ş¶ó°¡ Çã°ø ºñÃß´Â °Í ¹æÁö)")]
+    [Header("ì¹´ë©”ë¼ ì´ë™ í•œê³„ì„  (ë§µ ëì—ì„œ ì¹´ë©”ë¼ê°€ í—ˆê³µ ë¹„ì¶”ëŠ” ê²ƒ ë°©ì§€)")]
     public bool useBounds = false;
     public float minX = -5f;
     public float maxX = 100f;
     public float minY = -2f;
     public float maxY = 15f;
 
-    [Header("º¸½ºÀü °íÁ¤ ¸ğµå")]
+    [Header("ë³´ìŠ¤ì „ ê³ ì • ëª¨ë“œ")]
     public bool isBossFight = false;
     public Vector3 bossRoomCenter;
 
-    // È­¸é Èçµé¸²(Camera Shake)¿ë ¿ÀÇÁ¼Â
+    // í™”ë©´ í”ë“¤ë¦¼(Camera Shake)ìš© ì˜¤í”„ì…‹
     private Vector3 shakeOffset = Vector3.zero;
     private Coroutine shakeCoroutine;
 
@@ -40,12 +40,12 @@ public class CameraFollow : MonoBehaviour
 
         if (isBossFight)
         {
-            // º¸½ºÀü: º¸½º¹æ Áß¾Ó¿¡ Ä«¸Ş¶ó °íÁ¤
+            // ë³´ìŠ¤ì „: ë³´ìŠ¤ë°© ì¤‘ì•™ì— ì¹´ë©”ë¼ ê³ ì •
             desiredPosition = new Vector3(bossRoomCenter.x, bossRoomCenter.y, -10f);
         }
         else
         {
-            // ÀÏ¹İ ÁøÇà: ÇÃ·¹ÀÌ¾î ÃßÀû + ¿ìÃø ½Ã¾ß È®º¸
+            // ì¼ë°˜ ì§„í–‰: í”Œë ˆì´ì–´ ì¶”ì  + ìš°ì¸¡ ì‹œì•¼ í™•ë³´
             desiredPosition = target.position + offset;
 
             if (useBounds)
@@ -55,7 +55,7 @@ public class CameraFollow : MonoBehaviour
             }
         }
 
-        // ºÎµå·¯¿î Ä«¸Ş¶ó ÀÌµ¿ ÈÄ Èçµé¸² ¿ÀÇÁ¼Â ÇÕ»ê
+        // ë¶€ë“œëŸ¬ìš´ ì¹´ë©”ë¼ ì´ë™ í›„ í”ë“¤ë¦¼ ì˜¤í”„ì…‹ í•©ì‚°
         Vector3 smoothedPosition = Vector3.Lerp(transform.position, desiredPosition, smoothSpeed * Time.deltaTime);
         transform.position = smoothedPosition + shakeOffset;
     }
@@ -66,7 +66,7 @@ public class CameraFollow : MonoBehaviour
         isBossFight = true;
     }
 
-    // ¿ÜºÎ¿¡¼­ È£ÃâÇÏ´Â È­¸é Èçµé¸² ÇÔ¼ö (duration: Áö¼Ó½Ã°£, magnitude: Èçµé¸² °­µµ)
+    // ì™¸ë¶€ì—ì„œ í˜¸ì¶œí•˜ëŠ” í™”ë©´ í”ë“¤ë¦¼ í•¨ìˆ˜ (duration: ì§€ì†ì‹œê°„, magnitude: í”ë“¤ë¦¼ ê°•ë„)
     public void Shake(float duration = 0.2f, float magnitude = 0.25f)
     {
         if (shakeCoroutine != null)
@@ -82,7 +82,7 @@ public class CameraFollow : MonoBehaviour
 
         while (elapsed < duration)
         {
-            // ½Ã°£ÀÌ Áö³¯¼ö·Ï Èçµé¸²ÀÌ ÀÚ¿¬½º·´°Ô Àæ¾Æµéµµ·Ï °¨¼è(damper) Àû¿ë
+            // ì‹œê°„ì´ ì§€ë‚ ìˆ˜ë¡ í”ë“¤ë¦¼ì´ ìì—°ìŠ¤ëŸ½ê²Œ ì¦ì•„ë“¤ë„ë¡ ê°ì‡ (damper) ì ìš©
             float damper = 1f - (elapsed / duration);
             float x = Random.Range(-1f, 1f) * magnitude * damper;
             float y = Random.Range(-1f, 1f) * magnitude * damper;

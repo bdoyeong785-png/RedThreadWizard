@@ -1,63 +1,98 @@
+using System.Collections;
 using UnityEngine;
 
 public class DashEnemy : EnemyBase
 {
-    public float normalSpeed = 1.5f;
-    public float dashSpeed = 8f;
-    public float dashRange = 5f;
-    public float dashCooldown = 3f;
+    public float normalSpeed = 2.6f;
+    public float dashSpeed = 9.5f;
+    public float dashRange = 7.5f;
+    public float dashCooldown = 2.6f;
 
     private bool isDashing = false;
+    private bool isPreparingDash = false;
     private float lastDashTime = -999f;
     private Vector3 dashDirection;
     private SpriteRenderer spriteRenderer;
+    private EnemyOrganicMotion2D organicMotion;
 
     protected override void Awake()
     {
         base.Awake();
         spriteRenderer = GetComponent<SpriteRenderer>();
+        organicMotion = GetComponent<EnemyOrganicMotion2D>();
+        if (organicMotion == null) organicMotion = gameObject.AddComponent<EnemyOrganicMotion2D>();
     }
 
     void Update()
     {
         if (playerTransform == null) return;
 
-        float distance = Vector2.Distance(transform.position, playerTransform.position);
-
         if (isDashing)
         {
-            // °­½À ÁøÇà Áß
-            transform.position += dashDirection * dashSpeed * Time.deltaTime;
+            float spd = dashSpeed * (organicMotion != null ? organicMotion.SpeedVariance : 1f);
+            transform.position += dashDirection * spd * Time.deltaTime;
+            if (organicMotion != null) organicMotion.SetFacing(dashDirection.x);
+            return;
+        }
+        if (isPreparingDash) return;
+
+        // í•­ìƒ í”Œë ˆì´ì–´ ìª½ì„ ë°”ë¼ë³´ë„ë¡ ì„ í–‰ ì •ë ¬ (ë’¤ë¡œ ëŒì§„í•˜ëŠ” ë²„ê·¸ ë°©ì§€)
+        float toPlayerX = playerTransform.position.x - transform.position.x;
+        float facingDir = toPlayerX >= 0f ? 1f : -1f;
+        if (organicMotion != null) organicMotion.SetFacing(facingDir);
+
+        float distance = Vector2.Distance(transform.position, playerTransform.position);
+        if (distance <= dashRange && Time.time >= lastDashTime + dashCooldown)
+        {
+            StartCoroutine(DashAnticipationRoutine(facingDir));
+            return;
+        }
+
+        if (organicMotion != null)
+        {
+            Vector2 vel = organicMotion.ComputeOrganicMove(playerTransform.position, normalSpeed, false);
+            transform.position += new Vector3(vel.x, 0f, 0f) * Time.deltaTime;
+            if (Mathf.Abs(toPlayerX) > 0.1f) organicMotion.SetFacing(facingDir);
         }
         else
         {
-            // »ç°Å¸® ÁøÀÔ ¹× ÄðÅ¸ÀÓ ¿Ï·á ½Ã °­½À ½ÃÀÛ
-            if (distance <= dashRange && Time.time >= lastDashTime + dashCooldown)
-            {
-                StartDash();
-            }
-            else
-            {
-                // ÀÏ¹Ý ÀÌµ¿
-                Vector3 dir = (playerTransform.position - transform.position).normalized;
-                transform.position += new Vector3(dir.x, 0f, 0f) * normalSpeed * Time.deltaTime;
-            }
+            Vector3 dir = (playerTransform.position - transform.position).normalized;
+            transform.position += new Vector3(dir.x, 0f, 0f) * normalSpeed * Time.deltaTime;
         }
     }
 
-    void StartDash()
+    private IEnumerator DashAnticipationRoutine(float initialDir)
     {
-        isDashing = true;
+        isPreparingDash = true;
         lastDashTime = Time.time;
-        dashDirection = (playerTransform.position - transform.position).normalized;
 
-        if (spriteRenderer != null) spriteRenderer.color = Color.yellow; // °­½À ¿¹°í (³ë¶õ»ö)
+        // ì˜ˆë¹„ ë™ìž‘ ì‹œìž‘ ì „ í”Œë ˆì´ì–´ ë°©í–¥ìœ¼ë¡œ ì‹œì„  ê³ ì •
+        float dirSign = playerTransform != null
+            ? (playerTransform.position.x >= transform.position.x ? 1f : -1f)
+            : initialDir;
 
-        Invoke(nameof(StopDash), 0.6f); // 0.6ÃÊ°£ °­½À À¯Áö
-    }
+        if (organicMotion != null)
+        {
+            organicMotion.SetFacing(dirSign);
+            organicMotion.TriggerJumpSquashStretch(0.15f);
+        }
+        if (spriteRenderer != null) spriteRenderer.color = new Color(1f, 0.78f, 0.40f, 1f);
 
-    void StopDash()
-    {
+        yield return new WaitForSeconds(0.16f);
+
+        // ì‹¤ì œ í”Œë ˆì´ì–´ ë°©í–¥ ê¸°ì¤€ìœ¼ë¡œ ëŒì§„ ë°©í–¥ í™•ì • (ì ˆëŒ€ ë°˜ëŒ€ ë°©í–¥ìœ¼ë¡œ ë’¤ëŒì•„ ëŒì§„í•˜ì§€ ì•ŠìŒ)
+        if (playerTransform != null)
+        {
+            dirSign = playerTransform.position.x >= transform.position.x ? 1f : -1f;
+        }
+        dashDirection = new Vector3(dirSign, 0f, 0f);
+        if (organicMotion != null) organicMotion.SetFacing(dirSign);
+
+        isPreparingDash = false;
+        isDashing = true;
+
+        yield return new WaitForSeconds(0.58f);
+
         isDashing = false;
         if (spriteRenderer != null) spriteRenderer.color = Color.white;
     }

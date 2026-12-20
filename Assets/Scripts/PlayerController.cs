@@ -3,19 +3,19 @@ using UnityEngine;
 
 public class PlayerController : MonoBehaviour
 {
-    [Header("ÀÌµ¿, ´Ş¸®±â(Shift) ¹× Á¡ÇÁ")]
+    [Header("ì´ë™, ë‹¬ë¦¬ê¸°(Shift) ë° ì í”„")]
     public float moveSpeed = 8f;
-    public float sprintMultiplier = 1.5f; // [½Å±Ô Ãß°¡] Left Shift ´©¸¦ ¶§ ¼Óµµ ¹èÀ²
-    public float jumpForce = 10f;         // È­¸é ÃµÀå ¹ÛÀ¸·Î ³Ê¹« ³ô°Ô ¶ßÁö ¾Êµµ·Ï Á¶Á¤
+    public float sprintMultiplier = 1.5f; // [ì‹ ê·œ ì¶”ê°€] Left Shift ëˆ„ë¥¼ ë•Œ ì†ë„ ë°°ìœ¨
+    public float jumpForce = 10f;         // í™”ë©´ ì²œì¥ ë°–ìœ¼ë¡œ ë„ˆë¬´ ë†’ê²Œ ëœ¨ì§€ ì•Šë„ë¡ ì¡°ì •
 
-    [Header("±¸¸£±â (CÅ° - Àû Åë°ú & ½½·Î¿ì)")]
+    [Header("êµ¬ë¥´ê¸° (Cí‚¤ - ì  í†µê³¼ & ìŠ¬ë¡œìš°)")]
     public float rollSpeed = 16f;
     public float rollDuration = 0.25f;
     public float rollCooldown = 1.2f;
-    public float slowDuration = 0.6f;     // ±¸¸£±â ÈÄ ½½·Î¿ì Áö¼Ó½Ã°£
-    public float slowMultiplier = 0.5f;   // ½½·Î¿ì ½Ã ¼Óµµ ¹èÀ² (50%)
+    public float slowDuration = 0.6f;     // êµ¬ë¥´ê¸° í›„ ìŠ¬ë¡œìš° ì§€ì†ì‹œê°„
+    public float slowMultiplier = 0.5f;   // ìŠ¬ë¡œìš° ì‹œ ì†ë„ ë°°ìœ¨ (50%)
 
-    [Header("Áö¸é °¨Áö")]
+    [Header("ì§€ë©´ ê°ì§€")]
     public Transform groundCheck;
     public float groundCheckRadius = 0.2f;
     public LayerMask groundLayer;
@@ -39,7 +39,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        // 1. º¸È£¸·(Ctrl) ¶Ç´Â ¿µÃ¢(X) Áß¿¡´Â ÀÌµ¿, Á¡ÇÁ, ±¸¸£±â ¸ğµÎ Àá±İ
+        // 1. ë³´í˜¸ë§‰(Ctrl) ë˜ëŠ” ì˜ì°½(X) ì¤‘ì—ëŠ” ì´ë™, ì í”„, êµ¬ë¥´ê¸° ëª¨ë‘ ì ê¸ˆ
         if (playerStats != null && (playerStats.isShieldActive || playerStats.isCasting))
         {
             moveInput = 0f;
@@ -49,20 +49,20 @@ public class PlayerController : MonoBehaviour
 
         if (isRolling) return;
 
-        // 2. ÁÂ¿ì ÀÌµ¿ ÀÔ·Â (A/D ¶Ç´Â È­»ìÇ¥)
+        // 2. ì¢Œìš° ì´ë™ ì…ë ¥ (A/D ë˜ëŠ” í™”ì‚´í‘œ)
         moveInput = Input.GetAxisRaw("Horizontal");
 
-        // 3. ¹Ù´Ú ÂøÁö Ã¼Å©
+        // 3. ë°”ë‹¥ ì°©ì§€ ì²´í¬
         if (groundCheck != null)
             isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
 
-        // 4. Á¡ÇÁ (Space)
+        // 4. ì í”„ (Space)
         if (Input.GetKeyDown(KeyCode.Space) && isGrounded)
         {
             rb.velocity = new Vector2(rb.velocity.x, jumpForce);
         }
 
-        // 5. ±¸¸£±â / ´ë½Ã (CÅ°)
+        // 5. êµ¬ë¥´ê¸° / ëŒ€ì‹œ (Cí‚¤)
         if (Input.GetKeyDown(KeyCode.C) && canRoll)
         {
             StartCoroutine(RollRoutine());
@@ -79,7 +79,7 @@ public class PlayerController : MonoBehaviour
 
         if (isRolling) return;
 
-        // [½Å±Ô Ãß°¡] ¼Óµµ °è»ê: ½½·Î¿ì »óÅÂ°¡ ¾Æ´Ò ¶§ Left Shift¸¦ ´©¸£¸é ´Ş¸®±â Àû¿ë
+        // [ì‹ ê·œ ì¶”ê°€] ì†ë„ ê³„ì‚°: ìŠ¬ë¡œìš° ìƒíƒœê°€ ì•„ë‹ ë•Œ Left Shiftë¥¼ ëˆ„ë¥´ë©´ ë‹¬ë¦¬ê¸° ì ìš©
         float currentSpeed = moveSpeed;
         if (isSlowed)
         {
@@ -100,7 +100,7 @@ public class PlayerController : MonoBehaviour
 
         rb.velocity = new Vector2(moveInput * currentSpeed, rb.velocity.y);
 
-        // ¹Ù¶óº¸´Â ¹æÇâ¿¡ µû¶ó ÁÂ¿ì ¹İÀü (±âÁ¸ ½ºÄÉÀÏ Å©±â À¯Áö)
+        // ë°”ë¼ë³´ëŠ” ë°©í–¥ì— ë”°ë¼ ì¢Œìš° ë°˜ì „ (ê¸°ì¡´ ìŠ¤ì¼€ì¼ í¬ê¸° ìœ ì§€)
         if (moveInput > 0)
         {
             transform.localScale = new Vector3(Mathf.Abs(transform.localScale.x), transform.localScale.y, transform.localScale.z);
@@ -144,7 +144,7 @@ public class PlayerController : MonoBehaviour
         isRolling = false;
 
         isSlowed = true;
-        Debug.Log("±¸¸£±â Á¾·á! Àá½Ã ½½·Î¿ì »óÅÂÀÌ»ó Àû¿ë");
+        Debug.Log("êµ¬ë¥´ê¸° ì¢…ë£Œ! ì ì‹œ ìŠ¬ë¡œìš° ìƒíƒœì´ìƒ ì ìš©");
         yield return new WaitForSeconds(slowDuration);
         isSlowed = false;
 

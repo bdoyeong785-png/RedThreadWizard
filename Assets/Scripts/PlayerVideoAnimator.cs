@@ -3,13 +3,14 @@ using UnityEngine.Video;
 
 public class PlayerVideoAnimator : MonoBehaviour
 {
-    [Header("¿µ»ó Å¬¸³ ¿¬°á")]
+    [Header("ì˜ìƒ í´ë¦½ ì—°ê²°")]
     public VideoClip idleClip;   // still (1)_1
     public VideoClip runClip;    // run_1_1_1
     public VideoClip actionClip; // jump_1_1_1_1
 
     private VideoPlayer videoPlayer;
     private Rigidbody2D playerRb;
+    private PlayerStats playerStats;
     private VideoClip currentClip;
     private RenderTexture renderTexture;
 
@@ -17,14 +18,15 @@ public class PlayerVideoAnimator : MonoBehaviour
     {
         videoPlayer = GetComponent<VideoPlayer>();
         playerRb = GetComponentInParent<Rigidbody2D>();
+        playerStats = GetComponentInParent<PlayerStats>();
 
-        // 1. ÇÏ¾á»ö ±ôºıÀÓÀ» ¸·¾ÆÁÖ´Â Àü¿ë µµÈ­Áö(RenderTexture) »ı¼º
+        // 1. í•˜ì–€ìƒ‰ ê¹œë¹¡ì„ì„ ë§‰ì•„ì£¼ëŠ” ì „ìš© ë„í™”ì§€(RenderTexture) ìƒì„±
         renderTexture = new RenderTexture(1024, 1024, 0);
         videoPlayer.renderMode = VideoRenderMode.RenderTexture;
         videoPlayer.targetTexture = renderTexture;
         videoPlayer.skipOnDrop = false;
 
-        // 2. Quad ¸ÓÆ¼¸®¾ó¿¡ µµÈ­Áö ¿¬°á
+        // 2. Quad ë¨¸í‹°ë¦¬ì–¼ì— ë„í™”ì§€ ì—°ê²°
         MeshRenderer mr = GetComponent<MeshRenderer>();
         if (mr != null)
         {
@@ -36,19 +38,33 @@ public class PlayerVideoAnimator : MonoBehaviour
     {
         if (videoPlayer == null || playerRb == null) return;
 
+        // 0-1. ì‹œì‘ ì¸íŠ¸ë¡œì—ì„œ ê±¸ì–´ ë‚˜ì˜¬ ë•ŒëŠ” ì´ë™ ì• ë‹ˆë©”ì´ì…˜ ê°•ì œ ì¬ìƒ
+        if (WandererMage.Presentation.StageIntroSequence.IsWalkingIn)
+        {
+            if (runClip != null) PlayClip(runClip);
+            return;
+        }
+
+        // 0-2. ì˜ì°½ ì¤‘ì´ê±°ë‚˜ ë³´í˜¸ë§‰ ì „ê°œ ì¤‘ì—ëŠ” ì´ë™í‚¤ë¥¼ ëˆŒëŸ¬ë„ ì œìë¦¬(Idle) ëª¨ì…˜ ìœ ì§€
+        if (playerStats != null && (playerStats.isCasting || playerStats.isShieldActive))
+        {
+            if (idleClip != null) PlayClip(idleClip);
+            return;
+        }
+
         float moveInput = Input.GetAxisRaw("Horizontal");
 
-        // 1. Á¡ÇÁ ÁßÀÏ ¶§
+        // 1. ì í”„ ì¤‘ì¼ ë•Œ
         if (Mathf.Abs(playerRb.velocity.y) > 0.2f && actionClip != null)
         {
             PlayClip(actionClip);
         }
-        // 2. A/D Å°¸¦ ´­·¯ °È°í ÀÖÀ» ¶§
-        else if (Mathf.Abs(moveInput) > 0.01f && runClip != null)
+        // 2. A/D í‚¤ë¥¼ ëˆŒëŸ¬ ì‹¤ì œë¡œ ì´ë™ ì¤‘ì¼ ë•Œ
+        else if (Mathf.Abs(moveInput) > 0.01f && Mathf.Abs(playerRb.velocity.x) > 0.1f && runClip != null)
         {
             PlayClip(runClip);
         }
-        // 3. °¡¸¸È÷ ¼­ ÀÖÀ» ¶§
+        // 3. ê°€ë§Œíˆ ì„œ ìˆì„ ë•Œ
         else if (idleClip != null)
         {
             PlayClip(idleClip);
@@ -57,10 +73,10 @@ public class PlayerVideoAnimator : MonoBehaviour
 
     void PlayClip(VideoClip clip)
     {
-        if (currentClip == clip) return; // ÀÌ¹Ì °°Àº ¿µ»óÀÌ¸é °Çµå¸®Áö ¾ÊÀ½!
+        if (currentClip == clip) return; // ì´ë¯¸ ê°™ì€ ì˜ìƒì´ë©´ ê±´ë“œë¦¬ì§€ ì•ŠìŒ!
         currentClip = clip;
 
-        // Stop()À» ¾²Áö ¾Ê°í Å¬¸³¸¸ ¹Ù·Î ±³Ã¼ÇØ¼­ ÇÏ¾á È­¸é ¹æÁö
+        // Stop()ì„ ì“°ì§€ ì•Šê³  í´ë¦½ë§Œ ë°”ë¡œ êµì²´í•´ì„œ í•˜ì–€ í™”ë©´ ë°©ì§€
         videoPlayer.clip = clip;
         videoPlayer.Play();
     }

@@ -1,61 +1,118 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class MagicBullet : MonoBehaviour
 {
-    [Header("ÅºÈ¯ ¼Ó¼º")]
-    public float speed = 20f;
-    public int damage = 35; // ¿µÃ¢ ¸¶¹ıÀº ±ÙÁ¢(10)º¸´Ù °­·ÂÇÏ°Ô ¼³Á¤!
-    public float lifetime = 3f;
+    [Header("íƒ„í™˜ ì†ì„±")]
+    public float speed = 22f;
+    public int damage = 35; // ì˜ì°½ ë§ˆë²•ì€ ê·¼ì ‘(10)ë³´ë‹¤ ê°•ë ¥í•˜ê²Œ ì„¤ì •!
+    public float lifetime = 3.5f;
+
+    [Header("ì—°ë°œ/ê´€í†µ/ìœ ë„ í™•ì¥ (ì„ íƒ)")]
+    public bool pierceEnemies = false;
+    public int maxHits = 1;
 
     private Vector3 moveVector;
     private bool isFired = false;
+    private int hitCount = 0;
+    private HashSet<int> hitTargetIds;
+    private Transform homingTarget;
+    private float homingTurnRate = 0f;
 
     public void Init(Vector2 direction)
     {
-        // YÃà 0f °íÁ¤À» Ç®°í ´ë°¢¼±¡¤ºÎÃ¤²Ã¡¤¸¶¿ì½º ¹æÇâ ¸ğµÎ ±×´ë·Î ³¯¾Æ°¡°Ô ¼³Á¤
-        moveVector = direction.normalized;
+        moveVector = direction.sqrMagnitude > 0.0001f ? (Vector3)direction.normalized : Vector3.right;
 
-        // ÅºÈ¯ ½ºÇÁ¶óÀÌÆ®°¡ ³¯¾Æ°¡´Â °¢µµ¿¡ ¸ÂÃç ÀÚ¿¬½º·´°Ô È¸Àü
         float angle = Mathf.Atan2(moveVector.y, moveVector.x) * Mathf.Rad2Deg;
         transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
+        hitCount = 0;
+        if (pierceEnemies && hitTargetIds == null)
+        {
+            hitTargetIds = new HashSet<int>();
+        }
+
         isFired = true;
-        Destroy(gameObject, lifetime);
+        Destroy(gameObject, Mathf.Max(0.1f, lifetime));
+    }
+
+    public void Init(Vector2 direction, int overrideDamage, float overrideSpeed)
+    {
+        if (overrideDamage > 0) damage = overrideDamage;
+        if (overrideSpeed > 0f) speed = overrideSpeed;
+        Init(direction);
+    }
+
+    public void SetHomingTarget(Transform target, float turnDegreesPerSec = 420f)
+    {
+        homingTarget = target;
+        homingTurnRate = Mathf.Max(0f, turnDegreesPerSec);
     }
 
     void Update()
     {
-        if (isFired)
+        if (!isFired) return;
+
+        if (homingTarget != null && homingTurnRate > 0f)
         {
-            transform.position += moveVector * speed * Time.deltaTime;
+            Vector2 desired = ((Vector2)homingTarget.position - (Vector2)transform.position).normalized;
+            if (desired.sqrMagnitude > 0.0001f)
+            {
+                float currentAngle = Mathf.Atan2(moveVector.y, moveVector.x) * Mathf.Rad2Deg;
+                float targetAngle = Mathf.Atan2(desired.y, desired.x) * Mathf.Rad2Deg;
+                float nextAngle = Mathf.MoveTowardsAngle(currentAngle, targetAngle, homingTurnRate * Time.deltaTime);
+                float rad = nextAngle * Mathf.Deg2Rad;
+                moveVector = new Vector3(Mathf.Cos(rad), Mathf.Sin(rad), 0f);
+                transform.rotation = Quaternion.Euler(0f, 0f, nextAngle);
+            }
         }
+
+        transform.position += moveVector * speed * Time.deltaTime;
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.CompareTag("Player") || collision.gameObject.layer == LayerMask.NameToLayer("PlayerBullet"))
+        if (collision == null) return;
+
+        int playerBulletLayer = LayerMask.NameToLayer("PlayerBullet");
+        if (collision.CompareTag("Player") || (playerBulletLayer >= 0 && collision.gameObject.layer == playerBulletLayer))
             return;
 
-        // 1. ÀÏ¹İ ¸ó½ºÅÍ Å¸°İ
+        // 1. ì¼ë°˜ ëª¬ìŠ¤í„° íƒ€ê²©
         EnemyBase enemy = collision.GetComponent<EnemyBase>();
         if (enemy != null)
         {
+            int id = enemy.GetInstanceID();
+            if (hitTargetIds != null && !hitTargetIds.Add(id)) return;
+
             enemy.TakeDamage(damage);
-            Destroy(gameObject);
+            hitCount++;
+            if (!pierceEnemies || hitCount >= Mathf.Max(1, maxHits))
+            {
+                Destroy(gameObject);
+            }
             return;
         }
 
-        // 2. º¸½º Å¸°İ (º¸½º´Â ½ºÅÏ ¸é¿ªÀÌ¹Ç·Î µ¥¹ÌÁö¸¸ Àû¿ë)
+        // 2. ë³´ìŠ¤ íƒ€ê²© (ë³´ìŠ¤ëŠ” ìŠ¤í„´ ë©´ì—­ì´ë¯€ë¡œ ë°ë¯¸ì§€ë§Œ ì ìš©)
         BossController boss = collision.GetComponent<BossController>();
         if (boss != null)
         {
+            int id = boss.GetInstanceID();
+            if (hitTargetIds != null && !hitTargetIds.Add(id)) return;
+
             boss.TakeDamage(damage);
-            Destroy(gameObject);
+            hitCount++;
+            if (!pierceEnemies || hitCount >= Mathf.Max(1, maxHits))
+            {
+                Destroy(gameObject);
+            }
             return;
         }
 
-        // 3. ¹Ù´Ú/º® Ãæµ¹
-        if (collision.CompareTag("Ground"))
+        // 3. ë°”ë‹¥/ë²½ ì¶©ëŒ (Layer ìš°ì„  + Tag ì•ˆì „ ì²´í¬)
+        int groundLayer = LayerMask.NameToLayer("Ground");
+        if ((groundLayer >= 0 && collision.gameObject.layer == groundLayer) || collision.CompareTag("Ground"))
         {
             Destroy(gameObject);
         }

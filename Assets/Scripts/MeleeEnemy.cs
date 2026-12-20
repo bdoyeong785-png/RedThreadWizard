@@ -2,34 +2,37 @@ using UnityEngine;
 
 public class MeleeEnemy : EnemyBase
 {
-    public float moveSpeed = 3f;
-    public float detectRange = 8f;
+    public float moveSpeed = 3.2f;
 
     private MonsterVideoController videoController;
+    private EnemyOrganicMotion2D organicMotion;
 
     protected virtual void Start()
     {
         videoController = GetComponent<MonsterVideoController>();
+        organicMotion = GetComponent<EnemyOrganicMotion2D>();
+        if (organicMotion == null) organicMotion = gameObject.AddComponent<EnemyOrganicMotion2D>();
     }
 
     void Update()
     {
         if (playerTransform == null) return;
 
-        float distanceToPlayer = Vector2.Distance(transform.position, playerTransform.position);
-
-        // °¨Áö ¹üÀ§ ³»¿¡ µé¾î¿À¸é ÇÃ·¹ÀÌ¾î¸¦ ÇâÇØ ÀÌµ¿
-        if (distanceToPlayer <= detectRange)
+        // ì¸ì‹ ë²”ìœ„/ì‹œì•¼ ì œí•œ ì—†ì´ í•­ìƒ í”Œë ˆì´ì–´ë¥¼ í–¥í•´ ìœ ê¸°ì ìœ¼ë¡œ ì¶”ê²©
+        if (organicMotion != null)
         {
-            Vector3 direction = (playerTransform.position - transform.position).normalized;
-            transform.position += new Vector3(direction.x, 0f, 0f) * moveSpeed * Time.deltaTime;
+            Vector2 vel = organicMotion.ComputeOrganicMove(playerTransform.position, moveSpeed, false);
+            transform.position += new Vector3(vel.x, 0f, 0f) * Time.deltaTime;
+            return;
         }
+
+        Vector3 direction = (playerTransform.position - transform.position).normalized;
+        transform.position += new Vector3(direction.x, 0f, 0f) * moveSpeed * Time.deltaTime;
     }
 
-    // ¸Â¾ÒÀ» ¶§ ÁÖÀÎ°øÃ³·³ »¡°£»öÀ¸·Î ±ôºýÀÌµµ·Ï È£Ãâ
-    public override void TakeDamage(int damage) // EnemyBaseÀÇ ¸Å°³º¯¼ö Å¸ÀÔ(int/float)¿¡ ¸ÂÃß¼¼¿ä
+    public override void TakeDamage(int damage)
     {
-        base.TakeDamage(damage); // ±âÁ¸ Ã¼·Â °¨¼Ò, »ç¸Á Ã³¸® ½ÇÇà
+        base.TakeDamage(damage);
 
         if (videoController != null)
         {
