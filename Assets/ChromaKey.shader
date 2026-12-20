@@ -4,8 +4,8 @@ Shader "Custom/ChromaKey"
     {
         _MainTex ("Texture", 2D) = "white" {}
         _KeyColor ("Chroma Key Color", Color) = (0, 1, 0, 1)
-        _Threshold ("Threshold (제거 범위)", Range(0, 1)) = 0.45
-        _Smooth ("Smoothness (경계 부드러움)", Range(0, 0.5)) = 0.1
+        _Threshold ("Threshold", Range(0, 1)) = 0.55
+        _Smooth ("Smoothness", Range(0, 0.5)) = 0.02
         _Color ("Tint Color", Color) = (1, 1, 1, 1)
     }
     SubShader
@@ -42,13 +42,11 @@ Shader "Custom/ChromaKey"
             fixed4 frag (v2f i) : SV_Target
             {
                 fixed4 col = tex2D(_MainTex, i.uv);
-                // 1. 원본 초록색 기준으로 배경 완전 투명화
                 float diff = distance(col.rgb, _KeyColor.rgb);
+                if (diff < _Threshold) discard; // 초록 배경을 아예 그려버리지 않고 삭제
+
                 float alpha = smoothstep(_Threshold, _Threshold + _Smooth, diff);
-                
-                // 2. 투명해진 픽셀은 색도 아예 0으로 날려버려 네모 잔상 방지
-                fixed3 finalRgb = col.rgb * _Color.rgb;
-                return fixed4(finalRgb, col.a * alpha * _Color.a);
+                return fixed4(col.rgb * _Color.rgb, col.a * alpha * _Color.a);
             }
             ENDCG
         }

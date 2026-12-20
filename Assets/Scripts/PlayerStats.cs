@@ -32,7 +32,6 @@ public class PlayerStats : MonoBehaviour
     public float slowMultiplier = 0.5f;
 
     [Header("피격 및 빨간색 실루엣 깜빡임 설정")]
-    public GameObject hitFlashOverlay;
     public float hitSpeedMultiplier = 1.4f;
     public float hitSpeedDuration = 1.5f;
     public float invincibleDuration = 1.0f;
@@ -50,10 +49,12 @@ public class PlayerStats : MonoBehaviour
 
     private Rigidbody2D rb;
     private SpriteRenderer shieldSpriteRenderer;
+    private PlayerVideoAnimator videoAnimator;
 
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        videoAnimator = GetComponentInChildren<PlayerVideoAnimator>();
 
         currentHp = maxHp;
         currentMp = maxMp;
@@ -63,11 +64,6 @@ public class PlayerStats : MonoBehaviour
         {
             shieldSpriteRenderer = shieldObject.GetComponent<SpriteRenderer>();
             shieldObject.SetActive(false);
-        }
-
-        if (hitFlashOverlay != null)
-        {
-            hitFlashOverlay.SetActive(false);
         }
     }
 
@@ -320,25 +316,19 @@ public class PlayerStats : MonoBehaviour
         isInvincible = true;
         isHitSpeedBoosted = true;
 
-        float elapsed = 0f;
-        bool isOverlayOn = false;
-
-        while (elapsed < invincibleDuration)
+        // 커다란 빨간 네모 대신 캐릭터 실루엣만 빨갛게 깜빡이도록 호출
+        if (videoAnimator == null)
         {
-            isOverlayOn = !isOverlayOn;
-            if (hitFlashOverlay != null)
-            {
-                hitFlashOverlay.SetActive(isOverlayOn);
-            }
-
-            yield return new WaitForSeconds(blinkInterval);
-            elapsed += blinkInterval;
+            videoAnimator = GetComponentInChildren<PlayerVideoAnimator>();
+        }
+        if (videoAnimator != null)
+        {
+            videoAnimator.PlayState("Hit"); // 피격 영상(HitVideo) 재생!
+            int flashCount = Mathf.Max(1, Mathf.RoundToInt(invincibleDuration / (blinkInterval * 1.5f)));
+            videoAnimator.TriggerHitFlash(blinkInterval, flashCount);
         }
 
-        if (hitFlashOverlay != null)
-        {
-            hitFlashOverlay.SetActive(false);
-        }
+        yield return new WaitForSeconds(invincibleDuration);
         isInvincible = false;
 
         float remainingBoost = Mathf.Max(0f, hitSpeedDuration - invincibleDuration);

@@ -3,86 +3,146 @@ using UnityEngine.Video;
 
 public class PlayerVideoAnimator : MonoBehaviour
 {
-    [Header("영상 클립 연결")]
-    public VideoClip idleClip;   // still (1)_1
-    public VideoClip runClip;    // run_1_1_1
-    public VideoClip actionClip; // jump_1_1_1_1
+    [Header("주인공 영상 오브젝트 7개 연결")]
+    public GameObject idleObj;
+    public GameObject runObj;
+    public GameObject jump1Obj;
+    public GameObject jump2Obj;
+    public GameObject jump3Obj;
+    public GameObject hitObj;
+    public GameObject dieObj;
 
-    private VideoPlayer videoPlayer;
-    private Rigidbody2D playerRb;
-    private PlayerStats playerStats;
-    private VideoClip currentClip;
-    private RenderTexture renderTexture;
+    private Coroutine flashCoroutine;
+    private MeshRenderer idleRen, runRen, jump1Ren, jump2Ren, jump3Ren, hitRen, dieRen;
+    private VideoPlayer jump1Vp, jump2Vp, jump3Vp, hitVp, dieVp;
+    private string currentState = "";
+    private float hitLockTimer = 0f;
 
-    void Awake()
+    void Start()
     {
-        videoPlayer = GetComponent<VideoPlayer>();
-        playerRb = GetComponentInParent<Rigidbody2D>();
-        playerStats = GetComponentInParent<PlayerStats>();
+        idleRen = SetupObj(idleObj, true, out _);
+        runRen = SetupObj(runObj, true, out _);
+        jump1Ren = SetupObj(jump1Obj, false, out jump1Vp);
+        jump2Ren = SetupObj(jump2Obj, false, out jump2Vp);
+        jump3Ren = SetupObj(jump3Obj, false, out jump3Vp);
+        hitRen = SetupObj(hitObj, false, out hitVp);
+        dieRen = SetupObj(dieObj, false, out dieVp);
 
-        // 1. 하얀색 깜빡임을 막아주는 전용 도화지(RenderTexture) 생성
-        renderTexture = new RenderTexture(1024, 1024, 0);
-        videoPlayer.renderMode = VideoRenderMode.RenderTexture;
-        videoPlayer.targetTexture = renderTexture;
-        videoPlayer.skipOnDrop = false;
-
-        // 2. Quad 머티리얼에 도화지 연결
-        MeshRenderer mr = GetComponent<MeshRenderer>();
-        if (mr != null)
-        {
-            mr.material.mainTexture = renderTexture;
-        }
+        PlayState("Idle");
     }
 
     void Update()
     {
-        if (videoPlayer == null || playerRb == null) return;
-
-        // 0-1. 시작 인트로에서 걸어 나올 때는 이동 애니메이션 강제 재생
-        if (WandererMage.Presentation.StageIntroSequence.IsWalkingIn)
+        if (hitLockTimer > 0f)
         {
-            if (runClip != null) PlayClip(runClip);
-            return;
-        }
-
-        // 0-2. 영창 중이거나 보호막 전개 중에는 이동키를 눌러도 제자리(Idle) 모션 유지
-        if (playerStats != null && (playerStats.isCasting || playerStats.isShieldActive))
-        {
-            if (idleClip != null) PlayClip(idleClip);
-            return;
-        }
-
-        float moveInput = Input.GetAxisRaw("Horizontal");
-
-        // 1. 점프 중일 때
-        if (Mathf.Abs(playerRb.velocity.y) > 0.2f && actionClip != null)
-        {
-            PlayClip(actionClip);
-        }
-        // 2. A/D 키를 눌러 실제로 이동 중일 때
-        else if (Mathf.Abs(moveInput) > 0.01f && Mathf.Abs(playerRb.velocity.x) > 0.1f && runClip != null)
-        {
-            PlayClip(runClip);
-        }
-        // 3. 가만히 서 있을 때
-        else if (idleClip != null)
-        {
-            PlayClip(idleClip);
+            hitLockTimer -= Time.deltaTime;
         }
     }
 
-    void PlayClip(VideoClip clip)
+    MeshRenderer SetupObj(GameObject obj, bool loop, out VideoPlayer vp)
     {
-        if (currentClip == clip) return; // 이미 같은 영상이면 건드리지 않음!
-        currentClip = clip;
+        vp = null;
+        if (obj == null) return null;
+        obj.SetActive(true); // 항상 켜둠 -> 깜빡임 방지
 
-        // Stop()을 쓰지 않고 클립만 바로 교체해서 하얀 화면 방지
-        videoPlayer.clip = clip;
-        videoPlayer.Play();
+        vp = obj.GetComponent<VideoPlayer>();
+        if (vp != null)
+        {
+            vp.isLooping = loop;
+            vp.Prepare();
+            if (loop) vp.Play();
+        }
+        return obj.GetComponent<MeshRenderer>();
     }
 
-    void OnDestroy()
+    public void PlayState(string state)
     {
-        if (renderTexture != null) renderTexture.Release();
+        // Hit은 맞을 때마다 중복 체크 무시하고 무조건 처음부터 다시 재생!
+        if (state != "Hit")
+        {
+            if (hitLockTimer > 0f && state != "Die") return;
+            if (currentState == state) return;
+        }
+
+        currentState = state;
+
+        if (state == "Hit")
+        {
+            hitLockTimer = 0.4f; // 피격 모션 유지 시간
+        }
+
+        SetRen(idleRen, false);
+        SetRen(runRen, false);
+        SetRen(jump1Ren, false);
+        SetRen(jump2Ren, false);
+        SetRen(jump3Ren, false);
+        SetRen(hitRen, false);
+        SetRen(dieRen, false);
+
+        switch (state)
+        {
+            case "Idle": SetRen(idleRen, true); break;
+            case "Run": SetRen(runRen, true); break;
+            case "Jump1": RestartAndShow(jump1Ren, jump1Vp); break;
+            case "Jump2": RestartAndShow(jump2Ren, jump2Vp); break;
+            case "Jump3": RestartAndShow(jump3Ren, jump3Vp); break;
+            case "Hit": RestartAndShow(hitRen, hitVp); break;
+            case "Die": RestartAndShow(dieRen, dieVp); break;
+        }
+    }
+
+    void SetRen(MeshRenderer ren, bool on)
+    {
+        if (ren != null) ren.enabled = on;
+    }
+
+    void RestartAndShow(MeshRenderer ren, VideoPlayer vp)
+    {
+        if (vp != null)
+        {
+            vp.Stop();
+            vp.frame = 0; // 맨 처음 프레임으로 되감기
+            vp.Play();
+        }
+        SetRen(ren, true);
+    }
+
+    // 플레이어 피격 시 캐릭터 실루엣만 빨간색으로 깜빡임
+    public void TriggerHitFlash(float duration = 0.1f, int flashCount = 2)
+    {
+        Debug.Log("★ 피격 깜빡임 실행됨!");
+        if (flashCoroutine != null) StopCoroutine(flashCoroutine);
+        flashCoroutine = StartCoroutine(HitFlashRoutine(duration, flashCount));
+    }
+
+    System.Collections.IEnumerator HitFlashRoutine(float duration, int flashCount)
+    {
+        for (int i = 0; i < flashCount; i++)
+        {
+            // 수정 전: SetTintColor(new Color(2f, 0.1f, 0.1f, 1f));
+            SetTintColor(new Color(1f, 0.25f, 0.25f, 1f)); // 캐릭터 실루엣만 깔끔하게 붉어짐
+            yield return new WaitForSeconds(duration);
+            SetTintColor(Color.white); // 원래 색
+            yield return new WaitForSeconds(duration * 0.5f);
+        }
+        SetTintColor(Color.white);
+        flashCoroutine = null;
+    }
+
+    void SetTintColor(Color color)
+    {
+        ApplyColor(idleRen, color);
+        ApplyColor(runRen, color);
+        ApplyColor(jump1Ren, color);
+        ApplyColor(jump2Ren, color);
+        ApplyColor(jump3Ren, color);
+        ApplyColor(hitRen, color);
+        ApplyColor(dieRen, color);
+    }
+
+    void ApplyColor(MeshRenderer ren, Color color)
+    {
+        if (ren == null) return;
+        ren.material.SetColor("_Color", color);
     }
 }
